@@ -16,7 +16,10 @@ class _LoginScreenState extends State<LoginScreen> {
       FocusScope.of(context).unfocus();
       Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/agent'),
+          builder: (_) => const HomeScreen(),
+        ),
       );
     }
   }

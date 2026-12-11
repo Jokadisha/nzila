@@ -1,3 +1,4 @@
+import 'print_result_screen.dart';
 import 'package:flutter/material.dart';
 import '../models/offence.dart';
 import '../theme/agent_theme.dart';
@@ -22,19 +23,42 @@ class NoticePreviewScreen extends StatefulWidget {
 
 class _NoticePreviewState extends State<NoticePreviewScreen> {
   bool requested = false, issued = false;
+  late final reference =
+      'NZ-KIN-${widget.time.year}-${widget.time.microsecondsSinceEpoch}';
   void issue() {
     final blocked =
         !widget.knownDriver ||
         !widget.verified ||
         widget.offence.requiresApproval;
-    if (!blocked) setState(() => issued = true);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          blocked
-              ? 'Émission bloquée : des contrôles restent à valider.'
-              : 'Émission simulée. Aucune impression physique.',
+    if (blocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Émission bloquée : des contrôles restent à valider.'),
         ),
+      );
+      return;
+    }
+    if (issued) return;
+    setState(() => issued = true);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder:
+            (_) => PrintResultScreen(
+              reference: reference,
+              body: [
+                'NZILA · AVIS DE CONTRAVENTION',
+                'DÉMONSTRATION · barème fictif',
+                'Référence : $reference',
+                'Plaque : 2417 BD 01',
+                'Conducteur : Jean-Claude Mukendi',
+                'Infraction : ${widget.offence.code} ${widget.offence.label}',
+                'Montant : ${widget.offence.amount} (exemple)',
+                'Lieu : ${widget.location}',
+                'Date : ${widget.time.toLocal().toString().split(".").first}',
+                'Agent : A-0213',
+              ].join('\n'),
+            ),
       ),
     );
   }
@@ -53,10 +77,7 @@ class _NoticePreviewState extends State<NoticePreviewScreen> {
                 children: [
                   const Text('République démocratique du Congo'),
                   const Text('AVIS DE CONTRAVENTION · NZILA', style: heading),
-                  const InfoLine(
-                    'Référence',
-                    Text('NZ-KIN-2026-000139', style: mono),
-                  ),
+                  InfoLine('Référence', Text(reference, style: mono)),
                   const InfoLine('Plaque', Text('2417 BD 01', style: mono)),
                   InfoLine(
                     'Conducteur',
