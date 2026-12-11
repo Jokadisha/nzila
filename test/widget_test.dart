@@ -21,4 +21,25 @@ void main() {
       expect(find.byType(SnackBar), findsOneWidget);
     },
   );
+  testWidgets('Contrôle puis recherche dans le registre simulé', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const NzilaApp());
+    for (final label in [
+      'Se connecter',
+      'Nouvelle verbalisation',
+      'Vérifier le permis',
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('Résultat simulé pour'), findsOneWidget);
+    await tester.tap(find.text('Continuer : véhicule'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'INCONNUE');
+    await tester.tap(find.text('Rechercher le véhicule'));
+    await tester.pump();
+    expect(find.textContaining('Aucun véhicule trouvé'), findsOneWidget);
+    expect(find.text('Éliane Tshimanga'), findsNothing);
+  });
 }
