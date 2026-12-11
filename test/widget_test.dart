@@ -1,3 +1,4 @@
+import 'package:nzila/screens/qualification_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nzila/main.dart';
@@ -62,4 +63,23 @@ void main() {
       expect(find.text('Jean-Claude Mukendi'), findsOneWidget);
     },
   );
+  testWidgets('Une demande de validation ne permet pas l’émission', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: QualificationScreen(knownDriver: true, verified: true),
+      ),
+    );
+    await tester.tap(find.text('Aperçu de l’avis'));
+    await tester.pumpAndSettle();
+    expect(find.text('80 000 FC (exemple)'), findsOneWidget);
+    final request = find.text('Demander la validation de l’officier V-004');
+    await tester.scrollUntilVisible(request, 300);
+    await tester.tap(request);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Émettre et imprimer'));
+    await tester.pump();
+    expect(find.textContaining('Émission bloquée'), findsOneWidget);
+  });
 }

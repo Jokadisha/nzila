@@ -106,7 +106,7 @@ class InfoLine extends StatelessWidget {
 class AgentButton extends StatelessWidget {
   const AgentButton(this.label, this.onPressed, {super.key});
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => FilledButton(
     style: FilledButton.styleFrom(
@@ -154,7 +154,7 @@ class AgentInput extends StatelessWidget {
 class AgentFooter extends StatelessWidget {
   const AgentFooter(this.label, this.onPressed, {super.key});
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Colors.white,

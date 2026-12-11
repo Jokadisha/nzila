@@ -56,7 +56,11 @@ class DriverScreen extends StatelessWidget {
         () => Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => HistoryScreen(knownDriver: known),
+            builder:
+                (_) => HistoryScreen(
+                  knownDriver: known,
+                  verified: status != 'Non vérifié',
+                ),
           ),
         ),
       ),

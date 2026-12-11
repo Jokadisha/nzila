@@ -1,3 +1,4 @@
+import 'qualification_screen.dart';
 import 'package:flutter/material.dart';
 import '../widgets/agent_widgets.dart';
 import '../theme/agent_theme.dart';
@@ -41,8 +42,12 @@ const _vehicle = [
 ];
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({this.knownDriver = true, super.key});
-  final bool knownDriver;
+  const HistoryScreen({
+    this.knownDriver = true,
+    this.verified = false,
+    super.key,
+  });
+  final bool knownDriver, verified;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: const AgentBar('Antécédents', 'E-06', showBack: true),
@@ -62,11 +67,14 @@ class HistoryScreen extends StatelessWidget {
     ),
     bottomNavigationBar: AgentFooter(
       'Qualifier l’infraction',
-      () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'La qualification sera disponible dans le prochain écran.',
-          ),
+      () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder:
+              (_) => QualificationScreen(
+                knownDriver: knownDriver,
+                verified: verified,
+              ),
         ),
       ),
     ),
