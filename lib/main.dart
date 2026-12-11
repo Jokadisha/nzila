@@ -109,9 +109,9 @@ class InfoLine extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Flexible(child: Text(label)),
+        Flexible(flex: 4, child: Text(label)),
         const SizedBox(width: 8),
-        Flexible(flex: 2, child: value),
+        Flexible(flex: 6, child: value),
       ],
     ),
   );
