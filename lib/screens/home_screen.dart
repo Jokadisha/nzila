@@ -1,3 +1,4 @@
+import 'history_screen.dart';
 import 'package:flutter/material.dart';
 import '../theme/agent_theme.dart';
 import '../widgets/agent_widgets.dart';
@@ -12,12 +13,8 @@ class HomeScreen extends StatelessWidget {
       'Contrôle, qualification, avis',
       DocumentScreen(),
     ),
-    (
-      'Rechercher un véhicule',
-      'Par plaque d’immatriculation',
-      VehicleScreen(),
-    ),
-    ('Antécédents', 'Conducteur et véhicule', null),
+    ('Rechercher un véhicule', 'Par plaque d’immatriculation', VehicleScreen()),
+    ('Antécédents', 'Conducteur et véhicule', HistoryScreen()),
     ('Synchronisation', '3 dossiers à envoyer au serveur', null),
   ];
   @override

@@ -1,9 +1,15 @@
+import 'driver_screen.dart';
 import 'package:flutter/material.dart';
 import '../theme/agent_theme.dart';
 import '../widgets/agent_widgets.dart';
 
 class VehicleScreen extends StatefulWidget {
-  const VehicleScreen({super.key});
+  const VehicleScreen({
+    this.permit = 'KIN-0045821',
+    this.permitStatus = 'Non vérifié',
+    super.key,
+  });
+  final String permit, permitStatus;
   @override
   State<VehicleScreen> createState() => _VehicleScreenState();
 }
@@ -25,6 +31,22 @@ class _VehicleScreenState extends State<VehicleScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: const AgentBar('Recherche véhicule', 'E-04', showBack: true),
+    bottomNavigationBar:
+        found
+            ? AgentFooter(
+              'Voir la fiche conducteur',
+              () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder:
+                      (_) => DriverScreen(
+                        permit: widget.permit,
+                        status: widget.permitStatus,
+                      ),
+                ),
+              ),
+            )
+            : null,
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),

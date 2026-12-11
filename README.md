@@ -1,6 +1,6 @@
 # NZILA Agent
 
-Application Flutter de démonstration du terminal agent NZILA à Kinshasa. Le parcours reprend les maquettes E-01 à E-04 : connexion, accueil, contrôle documentaire et recherche véhicule. Chaque écran possède son fichier dans `lib/screens/`. Les composants communs sont dans `lib/widgets/` et les styles dans `lib/theme/`. La vérification du permis et la recherche de la plaque de démonstration `2417 BD 01` fonctionnent localement.
+Application Flutter de démonstration du terminal agent NZILA à Kinshasa. Le parcours reprend les maquettes E-01 à E-06 : connexion, accueil, contrôle documentaire, recherche véhicule, fiche conducteur et antécédents. Chaque écran possède son fichier dans `lib/screens/`. Les composants communs sont dans `lib/widgets/` et les styles dans `lib/theme/`. La vérification du permis et la recherche de la plaque de démonstration `2417 BD 01` fonctionnent localement.
 
 ## Ouvrir dans Android Studio
 

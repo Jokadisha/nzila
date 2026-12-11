@@ -42,4 +42,24 @@ void main() {
     expect(find.textContaining('Aucun véhicule trouvé'), findsOneWidget);
     expect(find.text('Éliane Tshimanga'), findsNothing);
   });
+  testWidgets(
+    'La fiche conducteur ouvre les historiques du conducteur et du véhicule',
+    (tester) async {
+      await tester.pumpWidget(const NzilaApp());
+      for (final label in [
+        'Se connecter',
+        'Rechercher un véhicule',
+        'Voir la fiche conducteur',
+        'Voir les antécédents',
+      ]) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('E-06'), findsOneWidget);
+      expect(find.text('NZ-KIN-2026-000087'), findsNWidgets(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Jean-Claude Mukendi'), findsOneWidget);
+    },
+  );
 }

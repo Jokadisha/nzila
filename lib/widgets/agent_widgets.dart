@@ -49,14 +49,24 @@ class Panel extends StatelessWidget {
 }
 
 class BadgeText extends StatelessWidget {
-  const BadgeText(this.label, {this.warning = false, super.key});
+  const BadgeText(
+    this.label, {
+    this.warning = false,
+    this.neutral = false,
+    super.key,
+  });
   final String label;
-  final bool warning;
+  final bool warning, neutral;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
-      color: warning ? const Color(0xfffcefc9) : const Color(0xffddf3e8),
+      color:
+          neutral
+              ? const Color(0xfff5f7fa)
+              : warning
+              ? const Color(0xfffcefc9)
+              : const Color(0xffddf3e8),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(
@@ -64,7 +74,12 @@ class BadgeText extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: warning ? const Color(0xff8a5a00) : const Color(0xff17744a),
+        color:
+            neutral
+                ? const Color(0xff586579)
+                : warning
+                ? const Color(0xff8a5a00)
+                : const Color(0xff17744a),
       ),
     ),
   );
@@ -133,5 +148,36 @@ class AgentInput extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+class AgentFooter extends StatelessWidget {
+  const AgentFooter(this.label, this.onPressed, {super.key});
+  final String label;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Colors.white,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: AgentButton(label, onPressed),
+      ),
+    ),
+  );
+}
+
+class AgentNote extends StatelessWidget {
+  const AgentNote(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xfff5f7fa),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(text, style: const TextStyle(color: muted, fontSize: 13)),
   );
 }

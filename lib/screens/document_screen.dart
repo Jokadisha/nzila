@@ -89,7 +89,16 @@ class _DocumentScreenState extends State<DocumentScreen> {
           'Continuer : véhicule',
           () => Navigator.push(
             context,
-            MaterialPageRoute<void>(builder: (_) => const VehicleScreen()),
+            MaterialPageRoute<void>(
+              builder:
+                  (_) => VehicleScreen(
+                    permit: permit.trim(),
+                    permitStatus:
+                        result == null || permit.trim().isEmpty
+                            ? 'Non vérifié'
+                            : status,
+                  ),
+            ),
           ),
         ),
       ),
