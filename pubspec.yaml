@@ -1,0 +1,32 @@
+name: nzila
+description: Prototype Android du terminal agent NZILA.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.7.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-800.ttf
+          weight: 800
+    - family: PlexMono
+      fonts:
+        - asset: assets/fonts/PlexMono-400.ttf
+    - family: PlexSans
+      fonts:
+        - asset: assets/fonts/PlexSans-400.ttf
+        - asset: assets/fonts/PlexSans-600.ttf
+          weight: 600
