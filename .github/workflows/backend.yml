@@ -1,0 +1,32 @@
+name: Laravel and Compose
+on:
+  push:
+    paths: ['apps/backend/**', 'infrastructure/**', 'docker-compose*.yml', '.dockerignore', '.env.example', 'packages/api_contracts/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['apps/backend/**', 'infrastructure/**', 'docker-compose*.yml', '.dockerignore', '.env.example', 'packages/api_contracts/**', '.github/workflows/backend.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./infrastructure/scripts/init-env.sh
+      - run: APP_URL=https://example.org docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: |
+          docker compose exec -T nzila-app composer validate --strict
+          docker compose exec -T nzila-app composer audit
+          docker compose exec -T nzila-app vendor/bin/pint --test
+          docker compose exec -T nzila-app vendor/bin/phpstan analyse --memory-limit=512M
+          docker compose exec -T nzila-app php artisan migrate --force
+          docker compose exec -T -e APP_ENV=testing nzila-app vendor/bin/phpunit
+          docker compose exec -T nzila-worker php artisan horizon:status
+          curl -fsS http://127.0.0.1:8080/api/v1/health | jq -e '.status=="ok"'
+          curl -fsS http://127.0.0.1:8080/api/v1/ready | jq -e '.status=="ready"'
+          docker compose stop nzila-redis
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/ready)" = 503
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+      - if: always()
+        run: docker compose down
