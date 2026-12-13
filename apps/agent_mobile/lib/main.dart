@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'theme/agent_theme.dart';
-import 'screens/login_screen.dart';
+import 'package:nzila/theme/agent_theme.dart';
+import 'package:nzila/features/auth/login_screen.dart';
 
 void main() => runApp(const NzilaApp());
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../widgets/agent_widgets.dart';
-import '../theme/agent_theme.dart';
-import 'history_screen.dart';
+import 'package:nzila/widgets/agent_widgets.dart';
+import 'package:nzila/theme/agent_theme.dart';
+import 'package:nzila/features/history/history_screen.dart';
 
 class DriverScreen extends StatelessWidget {
   const DriverScreen({required this.permit, required this.status, super.key});

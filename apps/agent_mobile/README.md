@@ -1,10 +1,10 @@
 # NZILA Agent
 
-Application Flutter de démonstration du terminal agent NZILA à Kinshasa. Le parcours reprend les maquettes E-01 à E-08 : connexion, accueil, contrôle documentaire, recherche véhicule, fiche conducteur, antécédents, qualification et prévisualisation de l’avis. Chaque écran possède son fichier dans `lib/screens/`. Les composants communs sont dans `lib/widgets/` et les styles dans `lib/theme/`. La vérification du permis et la recherche de la plaque de démonstration `2417 BD 01` fonctionnent localement.
+Application Flutter de démonstration du terminal agent NZILA à Kinshasa. Le parcours reprend les maquettes E-01 à E-09 : connexion, accueil, contrôle documentaire, recherche véhicule, fiche conducteur, antécédents, qualification et prévisualisation de l’avis. Chaque écran possède son fichier dans `lib/features/`. Les composants communs sont dans `lib/widgets/` et les styles dans `lib/theme/`. La vérification du permis et la recherche de la plaque de démonstration `2417 BD 01` fonctionnent localement.
 
 ## Ouvrir dans Android Studio
 
-Installer Flutter et les plugins Flutter et Dart, puis ouvrir la racine du dépôt. Sélectionner un émulateur Android ou un terminal connecté.
+Installer Flutter et les plugins Flutter et Dart, puis ouvrir le dossier apps/agent_mobile. Sélectionner un émulateur Android ou un terminal connecté.
 
 ```sh
 flutter pub get

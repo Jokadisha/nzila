@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../services/notice_printer.dart';
-import '../widgets/agent_widgets.dart';
-import '../theme/agent_theme.dart';
-import 'document_screen.dart';
+import 'package:nzila/features/printing/notice_printer.dart';
+import 'package:nzila/widgets/agent_widgets.dart';
+import 'package:nzila/theme/agent_theme.dart';
+import 'package:nzila/features/control/document_screen.dart';
 
 class PrintResultScreen extends StatefulWidget {
   const PrintResultScreen({

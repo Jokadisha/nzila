@@ -1,7 +1,7 @@
-import 'driver_screen.dart';
+import 'package:nzila/features/control/driver_screen.dart';
 import 'package:flutter/material.dart';
-import '../theme/agent_theme.dart';
-import '../widgets/agent_widgets.dart';
+import 'package:nzila/theme/agent_theme.dart';
+import 'package:nzila/widgets/agent_widgets.dart';
 
 class VehicleScreen extends StatefulWidget {
   const VehicleScreen({

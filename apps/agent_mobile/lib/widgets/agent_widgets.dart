@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../theme/agent_theme.dart';
+import 'package:nzila/theme/agent_theme.dart';
 
 class AgentBar extends StatelessWidget implements PreferredSizeWidget {
   const AgentBar(this.title, this.code, {this.showBack = false, super.key});

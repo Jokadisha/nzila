@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../models/offence.dart';
-import '../theme/agent_theme.dart';
-import '../widgets/agent_widgets.dart';
-import 'notice_preview_screen.dart';
+import 'package:nzila/features/notices/offence.dart';
+import 'package:nzila/theme/agent_theme.dart';
+import 'package:nzila/widgets/agent_widgets.dart';
+import 'package:nzila/features/notices/notice_preview_screen.dart';
 
 class QualificationScreen extends StatefulWidget {
   const QualificationScreen({

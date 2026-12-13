@@ -1,7 +1,7 @@
-import 'qualification_screen.dart';
+import 'package:nzila/features/notices/qualification_screen.dart';
 import 'package:flutter/material.dart';
-import '../widgets/agent_widgets.dart';
-import '../theme/agent_theme.dart';
+import 'package:nzila/widgets/agent_widgets.dart';
+import 'package:nzila/theme/agent_theme.dart';
 
 typedef _Notice = ({String id, String detail, String amount, String status});
 const _phone = (
