@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: NZILA
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: PHP et Laravel répondent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
+  /ready:
+    get:
+      operationId: readiness
+      responses:
+        '200':
+          description: PostgreSQL et les deux connexions Redis répondent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ready]}
+        '503':
+          description: Dépendance indisponible
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: object
+                    required: [code, message]
+                    properties:
+                      code: {type: string, enum: [NOT_READY]}
+                      message: {type: string}

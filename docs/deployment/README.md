@@ -1,0 +1,5 @@
+# Exploitation
+
+Le .env racine fournit APP_KEY (32 octets en base64), DB_PASSWORD, REDIS_PASSWORD et NZILA_PORT (8080 par défaut). Le fichier apps/backend/.env.example sert aux exécutions PHP natives. Les noms internes nzila-postgres et nzila-redis sont injectés par Compose ainsi que CACHE_STORE=redis, QUEUE_CONNECTION=redis et DB_CONNECTION=pgsql. Les données persistent dans pgdata et redisdata. Un changement de mot de passe dans .env ne modifie pas un volume PostgreSQL existant.
+
+Pour contrôler le profil production, fournir APP_URL en HTTPS et des secrets distincts depuis le gestionnaire de secrets puis exécuter `docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q`. Utiliser un projet et un port distincts. L’image production exclut les dépendances de développement. Aucun code source monté. Le port local nécessite un proxy frontal TLS sur l’hôte. Interdire HTTP externe, réserver les sondes à la supervision et limiter leur débit au frontal. Prévoir un rôle SQL restreint distinct du rôle d’administration et une restauration vérifiée avant ouverture. Aucun déploiement automatique.
