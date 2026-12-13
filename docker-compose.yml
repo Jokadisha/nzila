@@ -1,0 +1,97 @@
+name: nzila
+x-app: &app
+  build:
+    context: .
+    dockerfile: infrastructure/docker/php/Dockerfile
+    target: development
+  environment:
+    APP_NAME: NZILA
+    APP_ENV: local
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:?APP_KEY}
+    DB_CONNECTION: pgsql
+    DB_DATABASE: nzila
+    DB_HOST: nzila-postgres
+    DB_USERNAME: nzila
+    DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD}
+    PGCONNECT_TIMEOUT: 3
+    REDIS_HOST: nzila-redis
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD}
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    SESSION_DRIVER: array
+    LOG_CHANNEL: stderr
+  networks: [data]
+  restart: unless-stopped
+  depends_on:
+    nzila-postgres: {condition: service_healthy}
+    nzila-redis: {condition: service_healthy}
+services:
+  nzila-app:
+    <<: *app
+    networks: [edge, data]
+    healthcheck:
+      test: ['CMD-SHELL', 'SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong']
+      interval: 10s
+      retries: 8
+  nzila-worker:
+    <<: *app
+    command: [php, artisan, horizon]
+    stop_grace_period: 100s
+    healthcheck:
+      test: ['CMD', 'php', 'artisan', 'horizon:status']
+      interval: 15s
+      retries: 6
+  nzila-scheduler:
+    <<: *app
+    command: [php, artisan, schedule:work]
+    healthcheck:
+      test: ['CMD-SHELL', 'grep -aq schedule:work /proc/1/cmdline && php artisan schedule:list >/dev/null']
+      interval: 30s
+  nzila-postgres:
+    image: postgres:17.6-alpine
+    restart: unless-stopped
+    networks: [data]
+    environment:
+      POSTGRES_USER: nzila
+      POSTGRES_DB: nzila
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD}
+      TZ: UTC
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'nzila', '-d', 'nzila']
+      interval: 5s
+      retries: 12
+  nzila-redis:
+    image: redis:8.2.2-alpine
+    restart: unless-stopped
+    networks: [data]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+      - ./infrastructure/docker/redis/redis.conf:/etc/redis.conf:ro
+    command: [sh, -ec, 'exec docker-entrypoint.sh redis-server /etc/redis.conf --requirepass "$$REDISCLI_AUTH"']
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 5s
+      retries: 10
+  nzila-nginx:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/nginx/Dockerfile
+    restart: unless-stopped
+    networks: [edge]
+    depends_on:
+      nzila-app: {condition: service_healthy}
+    ports: ['127.0.0.1:${NZILA_PORT:-8080}:8080']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/api/v1/health']
+      interval: 10s
+      retries: 6
+networks:
+  edge: {}
+  data: {internal: true}
+volumes:
+  pgdata: {}
+  redisdata: {}

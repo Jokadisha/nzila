@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.log
+.idea/
+*.iml
+.dart_tool/
+build/
+*.pem
+*.key
+*.jks
+*.keystore
+.DS_Store

@@ -1,0 +1,15 @@
+**
+!apps/
+!apps/backend/
+!apps/backend/**
+!infrastructure/
+!infrastructure/docker/
+!infrastructure/docker/**
+**/.env*
+**/vendor
+**/node_modules
+**/storage/logs/*
+**/storage/framework/**/*
+**/bootstrap/cache/*.php
+**/auth.json
+**/*.key
