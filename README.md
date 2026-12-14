@@ -1,6 +1,6 @@
 # NZILA
 
-Le monorepo contient le terminal Android de démonstration et le socle API Laravel. Les deux applications fonctionnent encore indépendamment. Les dossiers citoyen, administration et composants partagés sont réservés.
+Le monorepo contient les applications Android Agent et [Usager](apps/citizen_mobile/README.md) ainsi que le socle API Laravel. Les parcours mobiles fonctionnent en démonstration locale.
 
 ## Démarrage local
 
