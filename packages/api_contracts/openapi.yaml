@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NZILA
-  version: 1.1.0
+  version: 1.2.0
 servers:
   - url: /api/v1
 paths:
@@ -55,7 +55,63 @@ paths:
                     properties:
                       code: {type: string, enum: [NOT_READY]}
                       message: {type: string}
+  /demo/agent/session:
+    post:
+      operationId: loginDemoAgent
+      description: Démonstration locale uniquement. Remplace la session précédente.
+      security: [{simulatedPos: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matricule, password]
+              properties:
+                matricule: {type: string, pattern: '^DEMO-[A-Z0-9]{8}$'}
+                password: {type: string, format: password, maxLength: 72}
+      responses:
+        '200':
+          description: Jeton temporaire du simulateur
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expires_at, demo]
+                properties:
+                  token: {type: string}
+                  expires_at: {type: string, format: date-time}
+                  demo: {type: boolean, enum: [true]}
+        default: {$ref: '#/components/responses/ApiError'}
+    get:
+      operationId: currentDemoAgent
+      security: [{simulatedPos: [], bearer: []}]
+      responses:
+        '200':
+          description: Agent simulé connecté
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [matricule, demo]
+                    properties:
+                      matricule: {type: string}
+                      demo: {type: boolean}
+        default: {$ref: '#/components/responses/ApiError'}
+    delete:
+      operationId: logoutDemoAgent
+      security: [{simulatedPos: [], bearer: []}]
+      responses:
+        '204': {description: Session révoquée}
+        default: {$ref: '#/components/responses/ApiError'}
 components:
+  securitySchemes:
+    simulatedPos: {type: apiKey, in: header, name: X-Demo-POS}
+    bearer: {type: http, scheme: bearer}
   headers:
     RequestId:
       description: Identifiant généré par Laravel pour cette requête

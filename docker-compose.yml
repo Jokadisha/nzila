@@ -7,6 +7,7 @@ x-app: &app
   environment:
     APP_NAME: NZILA
     APP_ENV: local
+    NZILA_DEMO: ${NZILA_DEMO:-false}
     APP_DEBUG: "false"
     APP_KEY: ${APP_KEY:?APP_KEY}
     DB_CONNECTION: pgsql
