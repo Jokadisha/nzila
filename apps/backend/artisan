@@ -1,18 +1,21 @@
 #!/usr/bin/env php
 <?php
 
-use Illuminate\Foundation\Application;
-use Symfony\Component\Console\Input\ArgvInput;
+use Illuminate\Foundation\Application; // Point de démarrage du framework.
+use Symfony\Component\Console\Input\ArgvInput; // Arguments passés à la commande PHP.
 
+// Mesurer la durée depuis le démarrage du processus.
 define('LARAVEL_START', microtime(true));
 
-// Register the Composer autoloader...
+// Charger les classes installées par Composer.
 require __DIR__.'/vendor/autoload.php';
 
-// Bootstrap Laravel and handle the command...
+// Préparer le noyau des commandes Artisan.
 /** @var Application $app */
 $app = require_once __DIR__.'/bootstrap/app.php';
 
+// Exécuter la commande avec les arguments du terminal.
 $status = $app->handleCommand(new ArgvInput);
 
+// Propager le résultat au script ou à la CI.
 exit($status);

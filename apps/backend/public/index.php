@@ -1,20 +1,23 @@
 <?php
 
-use Illuminate\Foundation\Application;
-use Illuminate\Http\Request;
+use Illuminate\Foundation\Application; // Point de démarrage du framework.
+use Illuminate\Http\Request; // Requête HTTP reçue par Laravel.
 
+// Mesurer la durée depuis le démarrage du processus.
 define('LARAVEL_START', microtime(true));
 
-// Determine if the application is in maintenance mode...
+// Détecter une maintenance avant tout démarrage de Laravel.
 if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
+    // Servir la réponse de maintenance préconstruite.
     require $maintenance;
 }
 
-// Register the Composer autoloader...
+// Charger les classes installées par Composer.
 require __DIR__.'/../vendor/autoload.php';
 
-// Bootstrap Laravel and handle the request...
+// Charger les routes et les contrôles HTTP de NZILA.
 /** @var Application $app */
 $app = require_once __DIR__.'/../bootstrap/app.php';
 
+// Transmettre la requête entrante au noyau HTTP.
 $app->handleRequest(Request::capture());

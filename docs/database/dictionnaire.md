@@ -1,0 +1,147 @@
+# Dictionnaire PostgreSQL de NZILA
+
+Les cinq migrations du projet créent neuf tables. Laravel ajoute sa table de suivi. Les types et la possibilité de laisser une colonne à NULL ont été relevés sur une base de test migrée. Les dates applicatives suivent UTC. Les colonnes Unix comptent des secondes depuis le 1er janvier 1970 UTC.
+
+## Lecture du parcours E-01
+
+Le matricule permet de retrouver le profil dans `demo_agents`. Son `user_id` mène au compte `users`. Après vérification du mot de passe, du statut et du secret du POS, Sanctum crée une ligne dans `personal_access_tokens`. La déconnexion efface cette ligne et conserve le profil.
+
+Les contraventions, les véhicules et les paiements ne disposent pas encore de tables métier. Redis est un service distinct.
+
+## `users`
+
+Compte Laravel qui porte les identifiants de connexion. L’adresse est unique. Le compte peut exister sans profil agent. Le mot de passe et le jeton de reconnexion restent privés.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | bigint | Non | Clé primaire du compte |
+| `name` | character varying | Non | Nom affiché |
+| `email` | character varying | Non | Adresse unique du compte |
+| `email_verified_at` | timestamp without time zone | Oui | Date de vérification, absente si non vérifiée |
+| `password` | character varying | Non | Empreinte du mot de passe |
+| `remember_token` | character varying | Oui | Secret de reconnexion persistante de Laravel |
+| `created_at` | timestamp without time zone | Oui | Création du compte |
+| `updated_at` | timestamp without time zone | Oui | Dernière modification du compte |
+
+## `demo_agents`
+
+Affectation d’un simulateur POS à un compte fictif. La clé étrangère user_id est unique et interdit de supprimer le compte lié. Matricule et empreinte POS sont chacun uniques. Le secret simule un terminal sans prouver son identité matérielle.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | bigint | Non | Clé primaire du profil de simulation |
+| `user_id` | bigint | Non | Compte users.id associé exclusivement à ce profil |
+| `matricule` | character varying | Non | Identifiant de connexion fictif de 13 caractères |
+| `pos_hash` | character | Non | SHA-256 du secret du POS individuel |
+| `active` | boolean | Non | Autorise la simulation, désactivée par défaut |
+| `created_at` | timestamp with time zone | Oui | Création du profil |
+| `updated_at` | timestamp with time zone | Oui | Dernière modification du profil |
+
+## `personal_access_tokens`
+
+Jetons d’accès délivrés par Sanctum. Le couple tokenable_type et tokenable_id est indexé, sans clé étrangère SQL. Pour E-01, le propriétaire est un User. La déconnexion supprime le jeton. Le secret brut est remis à la connexion uniquement.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | bigint | Non | Clé primaire du jeton |
+| `tokenable_type` | character varying | Non | Classe du modèle propriétaire |
+| `tokenable_id` | bigint | Non | Identifiant du propriétaire dans sa table |
+| `name` | text | Non | Nom fonctionnel du jeton, demo-pos pour E-01 |
+| `token` | character varying | Non | Empreinte SHA-256 unique du jeton |
+| `abilities` | text | Oui | Permissions encodées par Sanctum |
+| `last_used_at` | timestamp without time zone | Oui | Dernière utilisation connue |
+| `expires_at` | timestamp without time zone | Oui | Échéance indexée, une heure dans la démo |
+| `created_at` | timestamp without time zone | Oui | Émission du jeton |
+| `updated_at` | timestamp without time zone | Oui | Dernière mise à jour du jeton |
+
+## `password_reset_tokens`
+
+Demandes de réinitialisation de mot de passe. L’adresse est la clé primaire, sans clé étrangère vers users. Laravel prévoit un seul enregistrement par adresse. Aucune route de récupération n’est encore ouverte.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `email` | character varying | Non | Adresse concernée par la réinitialisation |
+| `token` | character varying | Non | Empreinte du jeton de récupération |
+| `created_at` | timestamp without time zone | Oui | Début de la période de validité |
+
+## `sessions`
+
+Sessions web si le pilote database est activé. Compose utilise array. Le mobile utilise Sanctum. user_id est indexé et facultatif, sans clé étrangère. Protéger les données de session, les adresses et les informations sur le navigateur.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | character varying | Non | Clé primaire de la session |
+| `user_id` | bigint | Oui | Compte éventuel d’un utilisateur connecté |
+| `ip_address` | character varying | Oui | Adresse réseau du client |
+| `user_agent` | text | Oui | Description du client HTTP |
+| `payload` | text | Non | État sérialisé de la session |
+| `last_activity` | integer | Non | Dernière activité en secondes Unix, indexée pour le nettoyage |
+
+## `operation_receipts`
+
+Protection contre les écritures en double. La combinaison actor_id, operation et key_hash est unique. La clé étrangère vers users interdit la suppression du compte lié. Une reprise identique rend la même référence. Un corps différent entraîne HTTP 409. Ce mécanisme interne ne confirme aucun paiement.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `reference` | uuid | Non | UUID primaire retourné à chaque reprise identique |
+| `actor_id` | bigint | Non | Compte users.id à l’origine de l’écriture |
+| `operation` | character varying | Non | Nom stable de l’action demandée |
+| `key_hash` | character | Non | SHA-256 de la clé UUID normalisée |
+| `payload_hash` | character | Non | HMAC-SHA-256 des données canoniques avec la clé applicative |
+| `request_id` | uuid | Non | UUID indexé de la première requête pour retrouver sa trace |
+| `created_at` | timestamp with time zone | Non | Horodatage attribué par PostgreSQL à l’insertion |
+
+## `jobs`
+
+File de tâches du pilote database. La pile NZILA utilise Redis pour les files actives. Cette table reste disponible pour le pilote SQL. Le contenu sérialisé peut être sensible.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | bigint | Non | Clé primaire de la tâche |
+| `queue` | character varying | Non | File indexée que le worker consulte |
+| `payload` | text | Non | Commande sérialisée et paramètres de la tâche |
+| `attempts` | smallint | Non | Nombre de tentatives de traitement |
+| `reserved_at` | integer | Oui | Réservation en secondes Unix, vide si libre |
+| `available_at` | integer | Non | Première exécution permise en secondes Unix |
+| `created_at` | integer | Non | Mise en file en secondes Unix |
+
+## `job_batches`
+
+Suivi des groupes de tâches Laravel. Les compteurs suivent le traitement d’un lot. Les identifiants des échecs sont sérialisés, sans relation SQL vers failed_jobs. Les options peuvent contenir des données sensibles.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | character varying | Non | Clé primaire du lot |
+| `name` | character varying | Non | Nom du groupe de tâches |
+| `total_jobs` | integer | Non | Nombre de tâches du lot |
+| `pending_jobs` | integer | Non | Tâches encore en attente |
+| `failed_jobs` | integer | Non | Nombre de tâches en échec |
+| `failed_job_ids` | text | Non | Liste des identifiants des tâches en échec |
+| `options` | text | Oui | Paramètres sérialisés du lot |
+| `cancelled_at` | integer | Oui | Annulation en secondes Unix |
+| `created_at` | integer | Non | Création du lot en secondes Unix |
+| `finished_at` | integer | Oui | Achèvement du lot en secondes Unix |
+
+## `failed_jobs`
+
+Diagnostic des tâches déclarées en échec. L’UUID est unique. L’index sur connection, queue et failed_at facilite les recherches par file et période. Restreindre la lecture des exceptions et du contenu. Vérifier les effets déjà produits avant toute relance.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | bigint | Non | Clé primaire de l’échec |
+| `uuid` | character varying | Non | Identifiant unique de la tâche échouée |
+| `connection` | character varying | Non | Connexion de file utilisée |
+| `queue` | character varying | Non | Nom de la file d’origine |
+| `payload` | text | Non | Copie sérialisée de la tâche à diagnostiquer |
+| `exception` | text | Non | Exception et trace technique potentiellement sensibles |
+| `failed_at` | timestamp without time zone | Non | Instant de l’échec fourni par la base |
+
+## `migrations`
+
+Historique technique des migrations appliquées. Laravel crée cette table lui-même avant les migrations du projet. Elle sert à déterminer les fichiers restant à appliquer et les lots à annuler. Une modification manuelle risque de désynchroniser le schéma.
+
+| Colonne | Type PostgreSQL | NULL admis | Rôle |
+|---|---|---|---|
+| `id` | integer | Non | Clé primaire de l’entrée |
+| `migration` | character varying | Non | Nom de la migration sans extension |
+| `batch` | integer | Non | Numéro du lot d’exécution |

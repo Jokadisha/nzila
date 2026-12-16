@@ -13,3 +13,5 @@ docker compose exec -T nzila-postgres psql -U nzila -d nzila_restore -c 'SELECT 
 ```
 
 Chiffrer les sauvegardes et tester régulièrement la reprise. Redis DB 0 porte queues et verrous, DB 1 cache et limitation. AOF et noeviction évitent l’éviction silencieuse des jobs. Prévoir TTL explicite par entrée, invalidation après commit, verrous bornés et surveillance mémoire. En panne, retirer le service du trafic via readiness et réconcilier les opérations sur PostgreSQL avant toute reprise.
+
+Consulter le [dictionnaire des tables et colonnes](dictionnaire.md) pour les relations, les contraintes et les usages.
