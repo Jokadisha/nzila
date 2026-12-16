@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NZILA
-  version: 1.0.0
+  version: 1.1.0
 servers:
   - url: /api/v1
 paths:
@@ -9,7 +9,11 @@ paths:
     get:
       operationId: health
       responses:
+        default:
+          $ref: '#/components/responses/ApiError'
         '200':
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
           description: PHP et Laravel répondent
           content:
             application/json:
@@ -22,7 +26,11 @@ paths:
     get:
       operationId: readiness
       responses:
+        default:
+          $ref: '#/components/responses/ApiError'
         '200':
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
           description: PostgreSQL et les deux connexions Redis répondent
           content:
             application/json:
@@ -32,6 +40,8 @@ paths:
                 properties:
                   status: {type: string, enum: [ready]}
         '503':
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestId'}
           description: Dépendance indisponible
           content:
             application/json:
@@ -45,3 +55,31 @@ paths:
                     properties:
                       code: {type: string, enum: [NOT_READY]}
                       message: {type: string}
+components:
+  headers:
+    RequestId:
+      description: Identifiant généré par Laravel pour cette requête
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    ApiError:
+      description: Erreur HTTP traitée par Laravel
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestId'}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: {type: string, example: METHOD_NOT_ALLOWED}
+                  message: {type: string}
+                  fields:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items: {type: string}
