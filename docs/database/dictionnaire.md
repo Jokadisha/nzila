@@ -1,6 +1,6 @@
 # Dictionnaire PostgreSQL de NZILA
 
-Les cinq premières migrations du projet créent neuf tables. Laravel ajoute sa table de suivi. Les types et la possibilité de laisser une colonne à NULL ont été relevés sur une base de test migrée. Les dates applicatives suivent UTC. Les colonnes Unix comptent des secondes depuis le 1er janvier 1970 UTC.
+Le schéma complet compte 20 tables et 121 colonnes. Les cinq premières migrations du projet créent neuf tables. Laravel ajoute sa table de suivi. Les types et la possibilité de laisser une colonne à NULL ont été relevés sur une base de test migrée. Les dates applicatives suivent UTC. Les colonnes Unix comptent des secondes depuis le 1er janvier 1970 UTC.
 
 ## Lecture du parcours E-01
 

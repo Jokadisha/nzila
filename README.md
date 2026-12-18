@@ -1,6 +1,8 @@
 # NZILA
 
 Le monorepo contient les applications Android Agent et [Usager](apps/citizen_mobile/README.md) ainsi que le socle API Laravel. Les parcours mobiles fonctionnent en démonstration locale.
+[Recette du backend de démonstration et matrice des droits](docs/api/exercice.md) · [Dictionnaire PostgreSQL](docs/database/dictionnaire.md)
+
 
 ## Démarrage local
 
