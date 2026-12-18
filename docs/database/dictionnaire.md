@@ -1,6 +1,6 @@
 # Dictionnaire PostgreSQL de NZILA
 
-Les cinq migrations du projet créent neuf tables. Laravel ajoute sa table de suivi. Les types et la possibilité de laisser une colonne à NULL ont été relevés sur une base de test migrée. Les dates applicatives suivent UTC. Les colonnes Unix comptent des secondes depuis le 1er janvier 1970 UTC.
+Les cinq premières migrations du projet créent neuf tables. Laravel ajoute sa table de suivi. Les types et la possibilité de laisser une colonne à NULL ont été relevés sur une base de test migrée. Les dates applicatives suivent UTC. Les colonnes Unix comptent des secondes depuis le 1er janvier 1970 UTC.
 
 ## Lecture du parcours E-01
 
@@ -145,3 +145,131 @@ Historique technique des migrations appliquées. Laravel crée cette table lui-m
 | `id` | integer | Non | Clé primaire de l’entrée |
 | `migration` | character varying | Non | Nom de la migration sans extension |
 | `batch` | integer | Non | Numéro du lot d’exécution |
+
+## Extension du démonstrateur du 18 décembre
+
+Toutes les références SQL ci-dessous interdisent la suppression d’un parent lié. Les dates sont en UTC. Les montants fictifs sont positifs. Les avis acceptent une seule ligne par code et les dossiers un dépôt par type et par avis.
+
+### `demo_units`
+
+Unité de démonstration, frontière des données pour chaque exercice. Le territoire est fixé à la création.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | bigserial primary | Clé primaire interne |
+| `organization` | string | Institution fictive |
+| `territory` | string | Zone fictive de compétence |
+| `code` | string unique | Référence publique unique de l’unité |
+
+### `demo_members`
+
+Une affectation par compte. Seule la console locale crée les identités fictives. Les rôles sont définis en PHP et tout rôle inconnu est refusé.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `user_id` | bigint → users.id primary | Compte unique de cette affectation |
+| `unit_id` | bigint → demo_units.id index | Unité qui détermine aussi le territoire |
+| `role` | string | Profil attribué pour ce scénario |
+| `active` | boolean | Activer ou suspendre la participation |
+| `otp_hash` | string nullable | Empreinte du code de test, jamais exposée par HTTP |
+| `otp_until` | timestampTz nullable | Échéance UTC du code à usage unique |
+
+### `demo_drivers`
+
+Permis et véhicule préaffectés à un conducteur fictif. La plaque seule ne donne aucun accès. La démo limite chaque conducteur à un véhicule.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | bigserial primary | Clé primaire du conducteur |
+| `user_id` | bigint → users.id unique | Titulaire préaffecté du compte usager |
+| `unit_id` | bigint → demo_units.id index | Unité de l’exercice |
+| `license` | string unique | Référence fictive du permis |
+| `plate` | string unique | Plaque du véhicule simulé |
+
+### `demo_offenses`
+
+Catalogue fictif partagé entre les exercices. Aucun barème officiel.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `code` | string primary | Code stable de la simulation |
+| `label` | string | Libellé de test |
+| `amount` | bigInteger | Montant de test en francs congolais entiers |
+
+### `demo_fines`
+
+Avis simulé confirmé par le serveur. Le prix et le libellé sont figés lors de l’émission.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | uuid primary | Référence publique et clé primaire |
+| `unit_id` | bigint → demo_units.id index | Unité émettrice et territoire associé |
+| `agent_id` | bigint → users.id index | Compte du verbalisateur |
+| `driver_id` | bigint → demo_drivers.id index | Conducteur contrôlé |
+| `total` | bigInteger | Somme des lignes en CDF entiers |
+| `created_at` | timestampTz useCurrent | Confirmation serveur en UTC |
+
+### `demo_fine_items`
+
+Détail historique de chaque avis. La paire avis et code est unique.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | bigserial primary | Identifiant interne |
+| `fine_id` | uuid → demo_fines.id index | Avis parent |
+| `code` | string | Code du catalogue à l’émission |
+| `label` | string | Libellé figé |
+| `amount` | bigInteger | Prix figé en CDF entiers |
+
+### `demo_payments`
+
+Une intention par avis. La confirmation simulée vient de la console locale et ne constitue aucun encaissement bancaire.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | uuid primary | Référence de paiement fictive |
+| `fine_id` | uuid → demo_fines.id unique | Avis à régler, une seule intention permise |
+| `amount` | bigInteger | Somme copiée du serveur en CDF |
+| `created_at` | timestampTz useCurrent | Ouverture de l’intention |
+
+| `confirmed_at` | timestampTz nullable | Horodatage de confirmation simulée, vide en attente |
+
+### `demo_cases`
+
+Recours et signalements fictifs isolés par type. Le premier instructeur habilité prend le dossier. Aucune décision ni clôture.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | uuid primary | Référence du dossier |
+| `fine_id` | uuid → demo_fines.id index | Avis lié au dossier |
+| `author_id` | bigint → users.id index | Compte qui a déposé la demande |
+| `kind` | string | Recours ou signalement |
+| `reason` | string | Motif prédéfini sans texte personnel |
+| `assigned_to` | bigint → users.id nullable | Seul instructeur chargé du dossier après attribution |
+| `created_at` | timestampTz useCurrent | Date de dépôt |
+
+### `demo_notifications`
+
+Boîte de réception interne simulée, sans envoi externe.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | bigserial primary | Clé de lecture |
+| `user_id` | bigint → users.id index | Destinataire exclusif |
+| `event` | string | Code du message |
+| `reference` | uuid | Objet concerné, lien applicatif polymorphe |
+| `created_at` | timestampTz useCurrent | Date du message |
+
+### `audit_logs`
+
+Trace des opérations de simulation. Les identifiants internes restent à accès restreint. Aucun secret, plaque, motif ou contenu libre.
+
+| Colonne | Type et contraintes | Rôle |
+|---|---|---|
+| `id` | bigserial primary | Ordre des événements |
+| `unit_id` | bigint → demo_units.id nullable index | Périmètre du journal, absent pour une session sans unité |
+| `actor_id` | bigint → users.id nullable | Auteur authentifié ou valeur vide pour la console système |
+| `event` | string | Action technique ou métier |
+| `reference` | uuid nullable | Objet concerné si disponible, sans clé étrangère polymorphe |
+| `request_id` | uuid index | Corrélation avec la requête ou commande |
+| `created_at` | timestampTz useCurrent | Horodatage PostgreSQL |
