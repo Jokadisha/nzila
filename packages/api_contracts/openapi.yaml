@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NZILA
-  version: 1.2.0
+  version: 1.3.0
 servers:
   - url: /api/v1
 paths:
@@ -108,6 +108,849 @@ paths:
       responses:
         '204': {description: Session révoquée}
         default: {$ref: '#/components/responses/ApiError'}
+  /demo/exercise/session:
+    post:
+      summary: Ouvrir une session fictive avec code local
+      operationId: demo_login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                otp:
+                  type: string
+                  pattern: ^[0-9]{8}$
+                password:
+                  type: string
+              required:
+              - email
+              - otp
+      responses:
+        '200':
+          description: Ouvrir une session fictive avec code local
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - token
+                    - role
+                    properties:
+                      token:
+                        type: string
+                      role:
+                        type: string
+        default:
+          $ref: '#/components/responses/ApiError'
+    delete:
+      summary: Révoquer la session de l’exercice
+      operationId: demo_logout
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Révoquer la session de l’exercice
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/profile:
+    get:
+      summary: Lire le profil et ses permissions
+      operationId: demo_profile
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lire le profil et ses permissions
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/health:
+    get:
+      summary: Contrôler les dépendances techniques
+      operationId: demo_health
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Contrôler les dépendances techniques
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/members:
+    get:
+      summary: Lister les affectations de l’unité
+      operationId: demo_members
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lister les affectations de l’unité
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/offenses:
+    get:
+      summary: Consulter le catalogue fictif en CDF
+      operationId: demo_catalog
+      security:
+      - bearer: []
+        simulatedPos: []
+      responses:
+        '200':
+          description: Consulter le catalogue fictif en CDF
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/controls:
+    post:
+      summary: Vérifier le couple permis et plaque et compter les antécédents
+      operationId: demo_lookup
+      security:
+      - bearer: []
+        simulatedPos: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                license:
+                  type: string
+                plate:
+                  type: string
+              required:
+              - license
+              - plate
+      responses:
+        '200':
+          description: Vérifier le couple permis et plaque et compter les antécédents
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/fines:
+    post:
+      summary: Confirmer l’émission avec tarifs serveur
+      operationId: demo_issue
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+        simulatedPos: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                license:
+                  type: string
+                plate:
+                  type: string
+                codes:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  uniqueItems: true
+                  items:
+                    type: string
+              required:
+              - license
+              - plate
+              - codes
+      responses:
+        '200':
+          description: Confirmer l’émission avec tarifs serveur
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+    get:
+      summary: Lister les avis accessibles et leurs lignes
+      operationId: demo_fines
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lister les avis accessibles et leurs lignes
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/fines/{id}/prints:
+    post:
+      summary: Tracer le résultat d’une impression simulée
+      operationId: demo_print
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+        simulatedPos: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                result:
+                  type: string
+                  enum:
+                  - printed
+                  - failed
+                  - unknown
+              required:
+              - result
+      responses:
+        '200':
+          description: Tracer le résultat d’une impression simulée
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/fines/{id}/payments:
+    post:
+      summary: Créer une intention de paiement fictive
+      operationId: demo_pay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Créer une intention de paiement fictive
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/payments:
+    get:
+      summary: Lire les paiements autorisés
+      operationId: demo_payments
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lire les paiements autorisés
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/fines/{id}/appeals:
+    post:
+      summary: Déposer un recours sur son avis
+      operationId: demo_appeal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - identity
+                  - classification
+              required:
+              - reason
+      responses:
+        '200':
+          description: Déposer un recours sur son avis
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/fines/{id}/complaints:
+    post:
+      summary: Déposer un signalement confidentiel
+      operationId: demo_complaint
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum:
+                  - conduct
+                  - informal_payment
+              required:
+              - reason
+      responses:
+        '200':
+          description: Déposer un signalement confidentiel
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/cases:
+    get:
+      summary: Suivre ses propres dossiers
+      operationId: demo_cases
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Suivre ses propres dossiers
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/appeals:
+    get:
+      summary: Lister les recours du périmètre
+      operationId: demo_appeals
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lister les recours du périmètre
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/complaints:
+    get:
+      summary: Lister les signalements du périmètre
+      operationId: demo_complaints
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lister les signalements du périmètre
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/appeals/{id}/assignments:
+    post:
+      summary: Prendre en instruction un recours
+      operationId: demo_claim_appeal
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Prendre en instruction un recours
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/complaints/{id}/assignments:
+    post:
+      summary: Prendre en instruction un signalement
+      operationId: demo_claim_complaint
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Prendre en instruction un signalement
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    required:
+                    - reference
+                    properties:
+                      reference:
+                        type: string
+                        format: uuid
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/notifications:
+    get:
+      summary: Lire sa boîte de réception simulée
+      operationId: demo_notifications
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lire sa boîte de réception simulée
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/audit:
+    get:
+      summary: Lire les traces de son unité
+      operationId: demo_audit
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Lire les traces de son unité
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
+  /demo/exercise/summary:
+    get:
+      summary: Calculer les indicateurs de son unité
+      operationId: demo_summary
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Calculer les indicateurs de son unité
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - demo
+                - data
+                properties:
+                  demo:
+                    type: boolean
+                    enum:
+                    - true
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          $ref: '#/components/responses/ApiError'
 components:
   securitySchemes:
     simulatedPos: {type: apiKey, in: header, name: X-Demo-POS}

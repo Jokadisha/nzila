@@ -2,6 +2,7 @@
 
 namespace App\Domain\Auth; // Regroupement des classes du module Auth.
 
+use App\Domain\Audit\Trace; // Conserver la trace de la connexion sans secrets.
 use App\Models\DemoAgent; // Profil Eloquent lié à un unique compte et un unique POS simulé.
 use App\Models\User; // Compte Laravel propriétaire des jetons Sanctum.
 use Illuminate\Support\Facades\DB; // Exécution des requêtes SQL et transactions.
@@ -32,6 +33,12 @@ final class OpenDemoSession
                 // Conserver la même réponse pour tous les identifiants refusés.
                 abort(401);
             }
+            // Distinguer les anciens comptes POS autonomes des unités d’exercice.
+            $member = DB::table('demo_members')->where('user_id', $user->id)->first();
+            // Bloquer une affectation désactivée même si le POS reste actif.
+            abort_if($member && (! $member->active || $member->role !== 'agent'), 401);
+            // Journaliser la session sans matricule ni mot de passe.
+            Trace::record('pos.opened', $user->id, $member->unit_id ?? null);
             // Révoquer les anciens jetons de simulation de ce compte.
             $user->tokens()->where('name', 'demo-pos')->delete();
 

@@ -23,7 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Déclarer le limiteur des tentatives de connexion simulées.
+        // Limiter séparément les essais de code par identité et par adresse.
+        RateLimiter::for('exercise-login', fn (Request $r) => [Limit::perMinute(20)->by('exercise-ip:'.$r->ip()), Limit::perMinute(5)->by('exercise-id:'.hash('sha256', is_string($r->input('email')) ? strtolower($r->input('email')) : ''))]);
+        // Limiter les tentatives de connexion du POS.
         RateLimiter::for('demo-login', function (Request $request): array {
             // Lire le matricule avant la validation du formulaire.
             $id = $request->input('matricule');

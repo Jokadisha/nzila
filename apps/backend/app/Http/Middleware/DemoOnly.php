@@ -18,7 +18,7 @@ final class DemoOnly
         // Éviter une redirection vers une page de connexion HTML.
         $request->headers->set('Accept', 'application/json');
         // Empêcher le passage des secrets dans les paramètres de l’URL.
-        abort_if($request->getQueryString() !== null, 400);
+        abort_if($request->getQueryString() !== null && ! ($request->isMethod('GET') && $request->is('api/v1/demo/exercise/*') && array_keys($request->query()) === ['page']), 400);
         // Exiger du JSON pour ouvrir une session.
         abort_if($request->isMethod('POST') && ! $request->isJson(), 415);
         // Poursuivre après les contrôles de simulation.
