@@ -11,6 +11,8 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
  && chown -R www-data:www-data storage bootstrap/cache \
  && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
  && printf '[www]\nping.path = /ping\n' >> /usr/local/etc/php-fpm.d/zz-nzila.conf
+# Donner à Composer un répertoire inscriptible sans ouvrir les droits sur /srv.
+RUN install -d -o www-data -g www-data /srv/vendor
 USER www-data
 ENV COMPOSER_HOME=/tmp/composer
 FROM base AS development
