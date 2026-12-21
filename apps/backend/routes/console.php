@@ -4,6 +4,7 @@ use App\Domain\Audit\Trace; // Suivre les changements de statut.
 use App\Domain\Payments\SimulatedPayment; // Confirmation financière fictive.
 use App\Models\DemoAgent; // Profil du terminal individuel.
 use App\Models\User; // Compte de connexion.
+use App\Policies\ExercisePolicy; // Limiter la récupération aux profils connus.
 use Illuminate\Support\Facades\Artisan; // Déclaration des commandes locales.
 use Illuminate\Support\Facades\DB; // Transactions SQL.
 use Illuminate\Support\Facades\Schedule; // Planification des tâches.
@@ -127,3 +128,44 @@ Artisan::command('nzila:access {unit} {user} {state}', function () {
         return 0;
     });
 });
+
+// Récupérer un profil de recette dont le script Agent n’a pas conservé les accès.
+Artisan::command('nzila:admin-reset {role}', function () {
+    // Sélectionner un rôle connu, jamais une identité mobile.
+    $role = $this->argument('role');
+    // Interdire cette opération hors du registre de test et pour les terminaux.
+    if (! DemoAgent::enabled() || ! is_string($role) || ! isset(ExercisePolicy::RIGHTS[$role]) || in_array($role, ['citizen', 'agent'], true)) {
+        // Ne rien changer en cas de doute.
+        return 1;
+    }
+
+    // Ne modifier qu’un compte explicitement choisi dans l’unité du script.
+    $result = DB::transaction(function () use ($role) {
+        // Identifier le registre des dix dossiers, sans toucher aux unités ordinaires.
+        $unit = DB::table('demo_units')->where('organization', 'NZILA AGENT TEST')->sole();
+        // Interdire la récupération des comptes suspendus.
+        $member = DB::table('demo_members')->where('unit_id', $unit->id)->where('active', true)->where('role', $role)->lockForUpdate()->sole();
+        // Charger le compte déjà rattaché sans créer de privilège.
+        $user = User::findOrFail($member->user_id);
+        // Produire un nouveau secret remis exclusivement à la console.
+        $password = Str::random(32);
+        // Utiliser le hachage du modèle User.
+        $user->password = $password;
+        // Persister la rotation.
+        $user->save();
+        // Invalider les sessions et les seconds facteurs précédents.
+        $user->tokens()->delete();
+        // Exiger un nouveau code depuis la console distincte.
+        DB::table('demo_members')->where('user_id', $member->user_id)->update(['otp_hash' => null, 'otp_until' => null]);
+        // Ne journaliser aucun secret.
+        Trace::record('account.reset.'.$member->user_id, null, $unit->id);
+
+        // Ne retourner le secret qu’après validation de la transaction.
+        return ['email' => $user->email, 'password' => $password];
+    });
+    // Transmettre uniquement les deux champs de connexion.
+    $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+
+    // Confirmer la fin de l’opération.
+    return 0;
+})->purpose('Renouveler le mot de passe et révoquer les sessions du profil administratif du registre Agent de test');

@@ -1,3 +1,15 @@
+# Compiler React hors du conteneur PHP.
+FROM node:24.14.0-alpine AS admin
+# Isoler la compilation de la vue.
+WORKDIR /ui
+# Respecter les versions verrouillées.
+COPY apps/backend/resources/admin/package*.json ./
+# Installer les dépendances avant de copier les sources.
+RUN npm ci --ignore-scripts --no-fund
+# Inclure seulement le portail.
+COPY apps/backend/resources/admin/ ./
+# Tester puis produire les ressources statiques.
+RUN npm test && npm run build
 FROM composer:2.9.3 AS composer
 FROM php:8.4.27-fpm-bookworm AS base
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip git libfcgi-bin \
@@ -16,6 +28,8 @@ RUN install -d -o www-data -g www-data /srv/vendor
 USER www-data
 ENV COMPOSER_HOME=/tmp/composer
 FROM base AS development
+# Servir le portail seulement dans le profil local.
+COPY --from=admin /ui/dist /srv/resources/admin/dist
 RUN composer install --prefer-dist --no-interaction --optimize-autoloader
 FROM base AS production
 RUN composer install --prefer-dist --no-dev --no-interaction --optimize-autoloader

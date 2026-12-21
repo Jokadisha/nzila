@@ -26,6 +26,12 @@ jobs:
           docker compose exec -T nzila-worker php artisan horizon:status
           curl -fsS http://127.0.0.1:8080/api/v1/health | jq -e '.status=="ok"'
           curl -fsS http://127.0.0.1:8080/api/v1/ready | jq -e '.status=="ready"'
+          # Contrôler le montage de la vue Laravel et ses deux ressources.
+          curl -fsS http://127.0.0.1:8080/admin | grep -q 'id="root"'
+          # Vérifier que le bundle React est accessible.
+          curl -fsS http://127.0.0.1:8080/admin/app.js -o /dev/null
+          # Vérifier aussi le thème compilé.
+          curl -fsS http://127.0.0.1:8080/admin/app.css -o /dev/null
           # Traverser Nginx avec deux unités et tous les profils avant le test de panne.
           python3 infrastructure/scripts/exercise.py
           docker compose stop nzila-redis

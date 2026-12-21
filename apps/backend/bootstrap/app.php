@@ -17,6 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         // Charger les commandes et le calendrier Artisan.
         commands: __DIR__.'/../routes/console.php',
+        // Servir React sans session Blade ni middleware de formulaire.
+        then: static function (): void {
+            // Conserver les routes administratives hors du préfixe API.
+            require base_path('routes/admin.php');
+        },
     )
     // Définir l’ordre des contrôles HTTP.
     ->withMiddleware(function (Middleware $middleware): void {

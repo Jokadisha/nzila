@@ -972,6 +972,7 @@ paths:
   /demo/exercise/summary:
     get:
       summary: Calculer les indicateurs de son unité
+      description: "activity contient sept journées de Kinshasa, de la plus ancienne à aujourd’hui. Chaque objet contient date (AAAA-MM-JJ), issued (nombre d’avis) et paid (nombre de confirmations de test)."
       operationId: demo_summary
       security:
       - bearer: []

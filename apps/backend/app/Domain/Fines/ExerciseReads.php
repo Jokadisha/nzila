@@ -82,7 +82,33 @@ final class ExerciseReads
             $paid = (int) $payments->whereNotNull('p.confirmed_at')->sum('p.amount');
 
             // Calculer le reste sans majoration.
-            return ['currency' => 'CDF', 'count' => $fines->count(), 'issued' => $total, 'simulated_paid' => $paid, 'remaining' => $total - $paid];
+            // Regrouper les événements par journée locale dans le périmètre déjà filtré.
+            $start = now('Africa/Kinshasa')->startOfDay()->subDays(6);
+            // Limiter les agrégats aux sept jours visibles.
+            $counts = static function (Builder $query, string $column) use ($start) {
+                // Utiliser uniquement les deux noms de colonne internes ci-dessous.
+                return $query->where($column, '>=', $start->copy()->utc())
+                    // Convertir chaque horodatage PostgreSQL avant agrégation.
+                    ->selectRaw("($column AT TIME ZONE 'Africa/Kinshasa')::date AS day, count(*) AS volume")
+                    // Indexer les volumes pour compléter les jours sans activité.
+                    ->groupBy('day')->pluck('volume', 'day');
+            };
+            // Séparer les dates de verbalisation et de confirmation.
+            $issues = $counts(clone $fines, 'f.created_at');
+            // Compter uniquement les confirmations existantes.
+            $confirmations = $counts(clone $payments, 'p.confirmed_at');
+            // Conserver exactement sept entrées même sur une base vide.
+            $activity = [];
+            // Avancer sans modifier la date de référence.
+            for ($i = 0; $i < 7; $i++) {
+                // Construire la clé locale.
+                $date = $start->copy()->addDays($i)->toDateString();
+                // Ne jamais substituer un chiffre fictif.
+                $activity[] = ['date' => $date, 'issued' => $issues->get($date, 0), 'paid' => $confirmations->get($date, 0)];
+            }
+
+            // Préserver les agrégats historiques.
+            return ['activity' => $activity, 'currency' => 'CDF', 'count' => $fines->count(), 'issued' => $total, 'simulated_paid' => $paid, 'remaining' => $total - $paid];
         }
         // Charger ensemble les lignes des avis de la page.
         if ($action === 'fines') {
