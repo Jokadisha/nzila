@@ -26,9 +26,9 @@ Artisan::command('nzila:demo-agent', function () {
     // Générer un matricule distinct des comptes réels.
     $matricule = 'DEMO-'.strtoupper(Str::random(8));
     // Créer un secret de connexion aléatoire.
-    $password = Str::random(32);
+    $password = DemoAgent::testSecret();
     // Créer un secret différent pour le simulateur.
-    $pos = Str::random(64);
+    $pos = DemoAgent::testSecret();
     // Rendre la création du compte et du profil indivisible.
     DB::transaction(function () use ($matricule, $password, $pos): void {
         // Utiliser une adresse fictive et laisser le modèle hacher le mot de passe.
@@ -169,3 +169,63 @@ Artisan::command('nzila:admin-reset {role}', function () {
     // Confirmer la fin de l’opération.
     return 0;
 })->purpose('Renouveler le mot de passe et révoquer les sessions du profil administratif du registre Agent de test');
+
+// Renouveler uniquement les preuves du terminal de recette sélectionné.
+Artisan::command('nzila:agent-reset {matricule}', function () {
+    // Lire le matricule fourni par la sauvegarde locale.
+    $matricule = $this->argument('matricule');
+    // Refuser la production et les identifiants hors format.
+    if (! DemoAgent::enabled() || ! is_string($matricule) || ! preg_match('/^DEMO-[A-Z0-9]{8}$/D', $matricule)) {
+        // Ne jamais sélectionner un autre compte par défaut.
+        return 1;
+    }
+
+    // Rendre la rotation et la révocation indivisibles.
+    $result = DB::transaction(function () use ($matricule) {
+        // Verrouiller le seul terminal actif demandé.
+        $agent = DemoAgent::where('matricule', $matricule)->where('active', true)->lockForUpdate()->first();
+        // Ne pas recréer de compte absent ou suspendu.
+        if (! $agent) {
+            // Arrêter sans écriture.
+            return null;
+        }
+        // Contrôler aussi le statut des agents membres d’une unité.
+        $member = DB::table('demo_members')->where('user_id', $agent->user_id)->lockForUpdate()->first();
+        // Respecter une suspension et les limites du profil.
+        if ($member && (! $member->active || $member->role !== 'agent')) {
+            // Ne pas réactiver le compte.
+            return null;
+        }
+        // Conserver le compte et ses avis.
+        $user = User::findOrFail($agent->user_id);
+        // Générer deux secrets indépendants.
+        $password = DemoAgent::testSecret();
+        // Ne pas dériver la clé du mot de passe.
+        $pos = DemoAgent::testSecret();
+        // Utiliser le hachage du modèle User.
+        $user->password = $password;
+        // Enregistrer uniquement le nouveau mot de passe.
+        $user->save();
+        // Respecter le format de vérification existant du terminal.
+        $agent->pos_hash = hash('sha256', $pos);
+        // Conserver le matricule et l’affectation.
+        $agent->save();
+        // Invalider les sessions précédentes du terminal.
+        $user->tokens()->where('name', 'demo-pos')->delete();
+        // Tracer la rotation sans journaliser les preuves.
+        Trace::record('pos.reset', $user->id, $member->unit_id ?? null);
+
+        // Remettre les identifiants au script après validation.
+        return compact('matricule', 'password', 'pos');
+    });
+    // Signaler tout refus au script sans remplacer sa sauvegarde.
+    if ($result === null) {
+        // Préserver les anciens identifiants.
+        return 1;
+    }
+    // Émettre le résultat uniquement sur la console locale.
+    $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+
+    // Confirmer la rotation.
+    return 0;
+})->purpose('Renouveler les deux secrets d’un agent de test sans changer son matricule');

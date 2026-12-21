@@ -30,3 +30,9 @@ Adapter les chemins et le numéro de série si nécessaire. Le script utilise le
 5. Revenir à l’accueil et demander un duplicata du même avis. Refaire le contrôle et vérifier l’historique.
 
 Pour une installation Linux locale, initialiser .env avec infrastructure/scripts/init-env.sh, exporter NZILA_DEMO=true, lancer docker compose up --build --wait puis exécuter dans nzila-app les commandes php artisan migrate et php artisan nzila:exercise --agent-test une seule fois. Conserver en privé les identifiants générés. Ne jamais exécuter migrate:fresh sur une base à conserver.
+
+## Identifiants courts de test
+
+Depuis la racine Windows de la branche qui contient le back-office, lancer `.\infrastructure\scripts\agent-test.ps1 -Raccourcir` avec le même compte Windows et Docker Desktop démarré. Le script reconstruit aussi le back-office et conserve les volumes. La première conversion remplace le mot de passe et la clé POS de l’agent sauvegardé, révoque ses sessions, puis actualise agent.xml avec DPAPI. Le matricule, les avis et les autres profils restent inchangés. En cas d’interruption après la rotation et avant le remplacement du fichier, relancer la même commande depuis le même compte.
+
+Chaque secret de test contient dix caractères aléatoires sans majuscules. Ils sont distincts du matricule. Ne pas partager la sortie. Les lancements suivants réutilisent les accès courts. Sans l’option, le script conserve les accès existants. Cette fonctionnalité reste réservée au registre isolé de test.

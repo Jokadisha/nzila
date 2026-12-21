@@ -23,6 +23,25 @@ final class DemoAgent extends Model
         return app()->environment('local', 'testing') && config('nzila.demo') === true;
     }
 
+    // Réserver ces secrets courts au simulateur isolé.
+    public static function testSecret(): string
+    {
+        // Interdire explicitement leur génération hors recette.
+        abort_unless(self::enabled(), 404);
+        // Écarter les caractères ambigus et les changements de casse.
+        $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+        // Préparer une chaîne indépendante par appel.
+        $secret = '';
+        // Tirer dix caractères sans imposer de modèle prévisible.
+        for ($i = 0; $i < 10; $i++) {
+            // Utiliser le générateur sécurisé du système.
+            $secret .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        // Ne pas conserver le secret en clair dans le modèle.
+        return $secret;
+    }
+
     // Contrôler l’affectation du terminal au profil actif.
     public function accepts(string $pos): bool
     {

@@ -85,7 +85,7 @@ final class Exercise extends Command
                 // Ne jamais utiliser d’adresse réelle.
                 $email = $alias.'.'.$code.'@example.invalid';
                 // Créer un secret indépendant par compte.
-                $password = Str::random(32);
+                $password = $role === 'agent' ? DemoAgent::testSecret() : Str::random(32);
                 // Profiter du hachage automatique du modèle.
                 $user = User::create(['name' => 'Simulation', 'email' => $email, 'password' => $password]);
                 // Fixer le rôle et le périmètre côté serveur.
@@ -97,7 +97,7 @@ final class Exercise extends Command
                 // Conserver le protocole E-01 existant.
                 if ($role === 'agent') {
                     // Générer un secret indépendant pour le terminal.
-                    $pos = Str::random(64);
+                    $pos = DemoAgent::testSecret();
                     // Respecter le format attendu par E-01.
                     $matricule = 'DEMO-'.$code;
                     // Sauvegarder seulement l’empreinte du terminal.

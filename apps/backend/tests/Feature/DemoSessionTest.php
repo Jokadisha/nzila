@@ -47,6 +47,52 @@ final class DemoSessionTest extends TestCase
         return ['Authorization' => 'Bearer '.$token, 'X-Demo-POS' => $pos];
     }
 
+    // Vérifier la rotation sur une unité contenant déjà dix dossiers.
+    public function test_short_credentials_keep_the_same_agent(): void
+    {
+        // Ouvrir la recette isolée.
+        config(['nzila.demo' => true]);
+        // Provisionner le registre mobile.
+        $this->assertSame(0, Artisan::call('nzila:exercise', ['--agent-test' => true]));
+        // Lire le profil agent et un profil administratif.
+        $accounts = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['accounts'];
+        // Ne jamais raccourcir les mots de passe administratifs.
+        $this->assertSame(32, strlen($accounts['supervisor']['password']));
+        // Sélectionner le terminal initial.
+        $old = $accounts['agent'];
+        // Vérifier la génération initiale.
+        $this->assertSame(10, strlen($old['password']));
+        // Vérifier aussi la clé POS.
+        $this->assertSame(10, strlen($old['pos']));
+        // Créer une session avant la rotation.
+        $token = $this->login($old);
+        // Renouveler seulement ce compte.
+        $this->assertSame(0, Artisan::call('nzila:agent-reset', ['matricule' => $old['matricule']]));
+        // Récupérer les nouvelles preuves.
+        $new = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        // Vérifier la stabilité du matricule.
+        $this->assertSame($old['matricule'], $new['matricule']);
+        // Vérifier les deux longueurs et la rotation.
+        foreach (['password', 'pos'] as $key) {
+            // Écarter majuscules et caractères difficiles à lire.
+            $this->assertMatchesRegularExpression('/^[a-hjkmnp-z2-9]{10}$/D', $new[$key]);
+            // Refuser la réutilisation des anciennes valeurs.
+            $this->assertNotSame($old[$key], $new[$key]);
+        }
+        // Tester la révocation même avec le nouveau terminal.
+        $this->getJson(self::URL, $this->headers($token, $new['pos']))->assertUnauthorized();
+        // Refuser les anciennes preuves.
+        $this->postJson(self::URL, array_diff_key($old, ['pos' => true]), ['X-Demo-POS' => $old['pos']])->assertUnauthorized();
+        // Accepter le nouveau couple de secrets.
+        $this->login($new);
+        // Conserver les dix dossiers.
+        $this->assertDatabaseCount('demo_drivers', 10);
+        // Vérifier le refus hors recette.
+        config(['nzila.demo' => false]);
+        // Ne rien changer si le registre est fermé.
+        $this->assertSame(1, Artisan::call('nzila:agent-reset', ['matricule' => $old['matricule']]));
+    }
+
     // Fermer les accès en dehors de la démo.
     public function test_disabled_and_production_are_closed(): void
     {

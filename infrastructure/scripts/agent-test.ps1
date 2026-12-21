@@ -1,4 +1,6 @@
-﻿# Stopper la recette si une étape locale échoue.
+﻿# Demander explicitement la conversion des anciens secrets de test.
+param([switch]$Raccourcir)
+# Stopper la recette si une étape locale échoue.
 $ErrorActionPreference = 'Stop'
 # Limiter la sauvegarde chiffrée au compte Windows courant.
 if ($env:OS -ne 'Windows_NT') { throw 'Windows requis pour DPAPI.' }
@@ -60,8 +62,33 @@ try {
     }
     # Relire les données de connexion du compte Windows.
     $secure = Import-Clixml -Path $file
+    # Lire le matricule exact sans le ressaisir.
+    $agent = [System.Net.NetworkCredential]::new('', $secure).Password | ConvertFrom-Json
+    # Éviter une nouvelle rotation si le compte est déjà au format court.
+    if ($Raccourcir -and ($agent.password.Length -gt 10 -or $agent.pos.Length -gt 10)) {
+        # Refuser une sauvegarde sans matricule valide.
+        if ($agent.matricule -cnotmatch '^DEMO-[A-Z0-9]{8}$') { throw 'Matricule local invalide.' }
+        # Conserver le même compte et révoquer sa session précédente.
+        $json = docker @options exec -T nzila-app php artisan nzila:agent-reset $agent.matricule
+        # Ne jamais effacer la sauvegarde en cas de refus.
+        if ($LASTEXITCODE -ne 0) { throw 'Rotation refusée. Vérifier le terminal et la base de test.' }
+        # Vérifier le résultat avant de remplacer la sauvegarde.
+        $updated = $json | ConvertFrom-Json
+        # Refuser toute substitution de profil.
+        if ($updated.matricule -cne $agent.matricule -or $updated.password.Length -ne 10 -or $updated.pos.Length -ne 10) { throw 'Réponse inattendue.' }
+        # Préparer une sauvegarde temporaire protégée par DPAPI.
+        $temp = Join-Path $folder ([IO.Path]::GetRandomFileName())
+        # Écrire uniquement des données chiffrées sur le disque.
+        ConvertTo-SecureString ($updated | ConvertTo-Json -Compress) -AsPlainText -Force | Export-Clixml -Path $temp -NoClobber
+        # Remplacer le fichier original sur le même volume.
+        [IO.File]::Replace($temp, $file, "$temp.previous")
+        # Retirer la copie chiffrée obsolète après remplacement réussi.
+        Remove-Item -LiteralPath "$temp.previous"
+        # Afficher uniquement le compte mis à jour.
+        $agent = $updated
+    }
     # Présenter les trois valeurs dans la console locale uniquement.
-    ([System.Net.NetworkCredential]::new('', $secure).Password | ConvertFrom-Json) | Format-List matricule,password,pos
+    $agent | Format-List matricule,password,pos
 } finally {
     # Restaurer le dossier de travail.
     Pop-Location
