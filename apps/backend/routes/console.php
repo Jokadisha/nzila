@@ -229,3 +229,44 @@ Artisan::command('nzila:agent-reset {matricule}', function () {
     // Confirmer la rotation.
     return 0;
 })->purpose('Renouveler les deux secrets d’un agent de test sans changer son matricule');
+
+// Affecter un point de service au seul agent de test choisi par la console.
+Artisan::command('nzila:poste {matricule} {lieu} {precision}', function () {
+    // Fermer la commande hors environnement isolé.
+    if (! DemoAgent::enabled()) {
+        // Ne jamais modifier une affectation de production.
+        return 1;
+    }
+    // Nettoyer les espaces extérieurs avant de comparer le reçu.
+    $place = trim((string) $this->argument('lieu'));
+    // Garder la précision séparée de la commune.
+    $detail = trim((string) $this->argument('precision'));
+    // Garantir les longueurs PostgreSQL et exclure les caractères de contrôle.
+    if ($place === '' || $detail === '' || mb_strlen($place) > 60 || mb_strlen($detail) > 96 || preg_match('/[[:cntrl:]]/', $place.$detail)) {
+        // Expliquer le champ invalide sans l’enregistrer.
+        $this->error('Lieu et précision obligatoires, sur une ligne de 60 et 96 caractères maximum.');
+
+        // Refuser le poste incomplet.
+        return 1;
+    }
+
+    // Lier la mutation à la trace dans une seule transaction.
+    return DB::transaction(function () use ($place, $detail) {
+        // Sérialiser les mutations avec les confirmations de tickets.
+        $agent = DemoAgent::where('matricule', $this->argument('matricule'))->where('active', true)->lockForUpdate()->first();
+        // Exiger un profil actif du registre mobile.
+        $member = $agent ? DB::table('demo_members')->where('user_id', $agent->user_id)->where('active', true)->where('role', 'agent')->first() : null;
+        // Refuser une mutation sur un dossier absent ou suspendu.
+        if (! $agent || ! $member) {
+            // Laisser les autres terminaux intacts.
+            return 1;
+        }
+        // Préserver le compte et les secrets du terminal.
+        DB::table('demo_agents')->where('user_id', $agent->user_id)->update(['place' => $place, 'detail' => $detail, 'updated_at' => now()]);
+        // Identifier la cible sans journaliser les coordonnées du poste.
+        Trace::record('post.assigned.'.$agent->user_id, null, $member->unit_id);
+
+        // Les tickets historiques conservent leur lieu initial.
+        return 0;
+    });
+})->purpose('Affecter un lieu et un carrefour à un agent du registre local');

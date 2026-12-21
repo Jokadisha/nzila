@@ -68,6 +68,14 @@ final class AgentRegisterTest extends TestCase
         $this->getJson($root.'fines/'.$id)->assertOk()->assertJsonPath('data.total', 90000)->assertJsonPath('data.location', $location)->assertJsonCount(2, 'data.items');
         // Distinguer un avis et ses deux lignes dans le bilan.
         $this->postJson($root.'controls', $pair)->assertOk()->assertJsonPath('data.previous', 1)->assertJsonPath('data.offenses_year', 2)->assertJsonPath('data.due', 90000)->assertJsonPath('data.unpaid', 1)->assertJsonCount(2, 'data.history.0.items');
+        // Changer de poste sans réécrire le ticket existant.
+        $this->assertSame(0, Artisan::call('nzila:poste', ['matricule' => $agent['matricule'], 'lieu' => 'Limete', 'precision' => 'Septième rue']));
+        // Montrer le nouveau poste au prochain contrôle.
+        $this->postJson($root.'controls', $pair)->assertOk()->assertJsonPath('data.assignment.place', 'Limete')->assertJsonPath('data.assignment.detail', 'Septième rue');
+        // Refuser une nouvelle émission avec le lieu précédent.
+        $this->withHeader('Idempotency-Key', (string) Str::uuid())->postJson($root.'fines', $body)->assertConflict();
+        // Conserver le lieu du premier avis à la réimpression.
+        $this->getJson($root.'fines/'.$id)->assertOk()->assertJsonPath('data.location', $location);
         // Contrôler le nombre final d’avis.
         $this->assertDatabaseCount('demo_fines', 1);
     }
