@@ -1,64 +1,43 @@
-// Contrôler le format avant la recherche sur le serveur.
+// Construire la page de contrôle.
 import 'package:flutter/material.dart';
-// Conserver la session du POS.
+// Client authentifié du POS.
 import 'package:nzila/data/agent_api.dart';
-// Associer le véhicule avant de révéler le dossier.
+// Afficher l’identité et la recherche.
+import 'package:nzila/features/control/control_widgets.dart';
+// Passer au véhicule après vérification.
 import 'package:nzila/features/control/vehicle_screen.dart';
-// Réutiliser la charte commune.
+// Garder la barre de navigation agent.
 import 'package:nzila/widgets/agent_widgets.dart';
 
-// E-03 collecte le numéro sans prétendre vérifier un registre national.
-class DocumentScreen extends StatefulWidget {
-  // Recevoir la session ouverte.
+// E-03 ne divulgue aucune plaque.
+class DocumentScreen extends StatelessWidget {
+  // Recevoir la session ouverte en E-01.
   const DocumentScreen(this.api, {super.key});
-  // Communiquer avec l’unité authentifiée.
+  // Garder le même terminal sur les deux recherches.
   final AgentApi api;
-  // Isoler la saisie de chaque contrôle.
+  // Décrire le contrôle du permis.
   @override
-  // Repartir d’un permis vide.
-  State<DocumentScreen> createState() => _DocumentState();
-}
-
-// Éviter tout numéro par défaut.
-class _DocumentState extends State<DocumentScreen> {
-  // Numéro conservé comme chaîne pour les zéros initiaux.
-  String permit = '';
-  // Construire la première étape documentaire.
-  @override
-  // Reporter la validation du couple à E-04.
+  // Demander une confirmation visuelle de l’identité.
   Widget build(BuildContext context) => Scaffold(
-    // Identifier le parcours.
-    appBar: const AgentBar('Contrôle documentaire', 'E-03', showBack: true),
-    // Garder le formulaire accessible avec le clavier.
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // Uniformiser les espaces et les minuscules.
-        AgentInput(
-          'N° de permis',
-          '',
-          (v) => setState(() => permit = v.toUpperCase().replaceAll(' ', '')),
-        ),
-        // Expliquer le format du registre local.
-        const AgentNote(
-          'CD suivi de 10 chiffres. La vérification se fait avec la plaque à l’étape suivante.',
-        ),
-      ],
-    ),
-    // Ne transmettre que les permis du jeu local.
-    bottomNavigationBar: AgentFooter(
-      'Continuer vers le véhicule',
-      // Désactiver la suite pour les numéros incomplets.
-      RegExp(r'^CD[0-9]{10}$').hasMatch(permit)
-          // Transmettre le permis saisi à l’écran véhicule.
-          ? () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-              builder: (_) => VehicleScreen(widget.api, permit),
-            ),
-          )
-          // Maintenir le bouton inactif.
-          : null,
+    appBar: const AgentBar('Contrôle du permis', 'E-03', showBack: true),
+    body: Lookup(
+      label: 'N° de permis',
+      hint: 'CD0000000001',
+      // Conserver les zéros initiaux du numéro.
+      normalize: (v) {
+        // Accepter les espaces de lecture.
+        final permit = v.toUpperCase().replaceAll(RegExp(r'\s'), '');
+        // Limiter les recherches au masque de la recette.
+        return RegExp(r'^CD[0-9]{10}$').hasMatch(permit) ? permit : null;
+      },
+      // Ne pas transmettre les identifiants dans l’URL.
+      load: (permit) => api.call('controls/permit', body: {'license': permit}),
+      // Afficher l’état civil avant de poursuivre.
+      display: (data) => Holder(data['identity'] as Data),
+      // Exiger une action de l’agent.
+      continueLabel: 'Continuer vers le véhicule',
+      // Utiliser le numéro confirmé par le serveur.
+      next: (data) => VehicleScreen(api, data['license'] as String),
     ),
   );
 }

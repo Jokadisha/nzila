@@ -32,7 +32,9 @@ class _QualificationState extends State<QualificationScreen> {
   // Empêcher la répétition d’une même ligne.
   final selected = <String, Offence>{};
   // Ne jamais préremplir un lieu arbitraire.
-  String place = '', detail = '';
+  String get place => widget.record['assignment']?['place'] as String? ?? '';
+  // Afficher le point précis transmis par le serveur.
+  String get detail => widget.record['assignment']?['detail'] as String? ?? '';
   // Combiner les deux champs sans dépasser la limite du serveur.
   String get location => '${place.trim()} · ${detail.trim()}';
   // Conserver le blocage si une seule ligne requiert une autorisation.
@@ -77,16 +79,23 @@ class _QualificationState extends State<QualificationScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Recueillir le lieu réel du test.
-          AgentInput('Lieu', '', (v) => setState(() => place = v)),
-          // Séparer les champs du lieu.
-          const SizedBox(height: 12),
-          // Demander la précision utile au reçu.
-          AgentInput(
-            'Précision du lieu',
-            '',
-            (v) => setState(() => detail = v),
+          // Rendre le poste visible sans autoriser une modification mobile.
+          Panel(
+            Column(
+              children: [
+                // Reprendre la commune de service.
+                InfoLine('Lieu', Text(place.isEmpty ? 'Non affecté' : place)),
+                // Afficher le carrefour affecté au titulaire du POS.
+                InfoLine(
+                  'Précision du lieu',
+                  Text(detail.isEmpty ? 'Non affecté' : detail),
+                ),
+              ],
+            ),
           ),
+          // Éviter l’émission depuis un terminal sans déploiement.
+          if (place.trim().isEmpty || detail.trim().isEmpty)
+            const AgentNote('Affectation manquante. Contactez le superviseur.'),
           // Signaler la limite avant validation.
           if (location.length > 160)
             const AgentNote('Lieu trop long • 160 caractères maximum.'),

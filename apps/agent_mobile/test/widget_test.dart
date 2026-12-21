@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nzila/data/agent_api.dart';
 // Vérifier la connexion obligatoire.
 import 'package:nzila/features/auth/login_screen.dart';
+// Tester les deux validations documentaires.
+import 'package:nzila/features/control/document_screen.dart';
 // Entrer dans la sélection multiple.
 import 'package:nzila/features/notices/qualification_screen.dart';
 // Lire l’état du bouton de confirmation.
@@ -16,7 +18,11 @@ class TestApi extends AgentApi {
   // Ne jamais appeler le réseau.
   TestApi() : super('Agent', '');
   // Décrire le dossier contrôlé.
-  static const record = {'license': 'CD0000000001', 'plate': '0001 ZZ 01'};
+  static const record = {
+    'license': 'CD0000000001',
+    'plate': '0001 ZZ 01',
+    'assignment': {'place': 'Gombe', 'detail': 'Centre'},
+  };
   // Définir les choix de la recette.
   final items = [
     // Première ligne autorisée.
@@ -37,6 +43,49 @@ class TestApi extends AgentApi {
   }) async {
     // Émuler uniquement les routes sollicitées.
     switch (path) {
+      // Retourner le titulaire sans plaque.
+      case 'controls/permit':
+        // Écarter le permis absent du registre de test.
+        if (body!['license'] != record['license']) {
+          throw const ApiFailure('Permis absent');
+        }
+        // Injecter uniquement une identité de test.
+        return {
+          'license': body['license'],
+          'identity': {
+            'firstname': 'Ana',
+            'surname': 'Mbuyi',
+            'postname': 'Kalala',
+          },
+        };
+      // Vérifier le second document sur le même dossier.
+      case 'controls':
+        // Contrôler le format transmis par le terminal.
+        expect(body!['plate'], record['plate']);
+        // Conserver le document validé à la première étape.
+        expect(body['license'], record['license']);
+        // Simuler uniquement la projection du test graphique.
+        return {
+          ...record,
+          'previous': 0,
+          'history': [],
+          'due': 0,
+          'profile': {
+            'vehicle': {
+              'brand': 'Toyota',
+              'owner': 'Parc de test',
+              'documents': [
+                {'type': 'Carte rose'},
+              ],
+            },
+            'permit': {
+              'categories': ['B'],
+            },
+            'identity': {'firstname': 'Ana'},
+            'measures': [],
+            'verification': {'anomalies': []},
+          },
+        };
       // Servir le catalogue.
       case 'offenses':
         return {'items': items};
@@ -81,6 +130,52 @@ Future<void> select(WidgetTester tester, int index) async {
 
 // Vérifier le parcours d’émission.
 void main() {
+  // Distinguer la saisie, le résultat et le passage à l’écran suivant.
+  testWidgets('E-03 à E-05 : relire chaque fiche avant de continuer', (
+    tester,
+  ) async {
+    // Démarrer au contrôle du permis.
+    await tester.pumpWidget(MaterialApp(home: DocumentScreen(TestApi())));
+    // Rechercher un document inconnu.
+    await tester.enterText(find.byType(TextField), 'CD9999999999');
+    // Attendre le refus.
+    await tester.pumpAndSettle();
+    // Ne pas permettre de poursuivre.
+    expect(find.text('Permis absent'), findsOneWidget);
+    // Présenter le bon document.
+    await tester.enterText(find.byType(TextField), 'cd0000000001');
+    // Attendre le titulaire.
+    await tester.pumpAndSettle();
+    // Rester sur la première page.
+    expect(find.text('Ana'), findsOneWidget);
+    // Modifier le permis doit invalider la fiche.
+    await tester.enterText(find.byType(TextField), 'CD');
+    // Redessiner le formulaire.
+    await tester.pumpAndSettle();
+    // Supprimer les données personnelles périmées.
+    expect(find.text('Ana'), findsNothing);
+    // Valider de nouveau le permis.
+    await tester.enterText(find.byType(TextField), 'CD0000000001');
+    // Attendre le résultat.
+    await tester.pumpAndSettle();
+    // Confirmer le premier document.
+    await tester.tap(find.text('Continuer vers le véhicule'));
+    // Ouvrir la recherche de plaque.
+    await tester.pumpAndSettle();
+    // Accepter une plaque compacte.
+    await tester.enterText(find.byType(TextField), '0001zz01');
+    // Afficher la fiche du véhicule.
+    await tester.pumpAndSettle();
+    // Vérifier la marque avant de continuer.
+    expect(find.text('Toyota'), findsOneWidget);
+    // Passer à la fiche complète uniquement sur demande.
+    await tester.tap(find.text('Voir la fiche conducteur'));
+    // Attendre la navigation.
+    await tester.pumpAndSettle();
+    // Vérifier l’accès aux antécédents.
+    expect(find.text('Voir les antécédents'), findsOneWidget);
+  });
+
   // Refuser les identifiants absents.
   testWidgets('E-01 exige les trois preuves', (tester) async {
     // Ouvrir le formulaire vide.
@@ -103,9 +198,11 @@ void main() {
       // Attendre les trois choix.
       await tester.pumpAndSettle();
       // Renseigner la commune.
-      await tester.enterText(find.byType(TextFormField).first, 'Gombe');
-      // Préciser le lieu.
-      await tester.enterText(find.byType(TextFormField).last, 'Centre');
+      expect(find.text('Gombe'), findsOneWidget);
+      // Le serveur fournit également la précision.
+      expect(find.text('Centre'), findsOneWidget);
+      // Ne jamais saisir le lieu à la main.
+      expect(find.byType(TextFormField), findsNothing);
       // Cocher une première ligne.
       await select(tester, 0);
       // Tester le retrait de ligne.
