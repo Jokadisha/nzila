@@ -60,7 +60,7 @@ final class ExerciseAccess
             abort_if(($user->currentAccessToken()->name ?? null) !== 'exercise' || ! $user->tokenCan("exercise:$m->unit_id:$m->role"), 403);
         }
         // N’autoriser que les deux opérations personnelles ou une permission explicite.
-        abort_unless(in_array($action, ['profile', 'logout'], true) || (new ExercisePolicy)->allows($user,$m,$action), 403);
+        abort_unless(in_array($action, ['profile', 'logout'], true) || (new ExercisePolicy)->allows($user, $m, $action), 403);
 
         // Fournir le contexte de filtrage obligatoire.
         return $m;

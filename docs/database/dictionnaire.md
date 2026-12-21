@@ -273,3 +273,7 @@ Trace des opérations de simulation. Les identifiants internes restent à accès
 | `reference` | uuid nullable | Objet concerné si disponible, sans clé étrangère polymorphe |
 | `request_id` | uuid index | Corrélation avec la requête ou commande |
 | `created_at` | timestampTz useCurrent | Horodatage PostgreSQL |
+
+### Extension des avis du 21 décembre
+
+Dans `demo_fines`, `ticket_no` est une identité PostgreSQL bigint unique pour le code-barres du ticket. La référence UUID reste la clé d’accès soumise aux autorisations. `location` est un varchar(160) nullable pour les anciens avis. Le lieu est exigé sur le parcours Agent. Les champs `demo_drivers.plate` et `demo_drivers.license` restent des varchar uniques pour préserver les zéros initiaux. Le jeu local n’atteste aucune immatriculation ni aucun droit de conduire.

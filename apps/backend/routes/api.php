@@ -47,6 +47,8 @@ Route::middleware(DemoOnly::class)->prefix('v1/demo/exercise')->group(function (
     Route::post('fines', [ExerciseController::class, 'write'])->middleware('auth:sanctum')->name('exercise.issue');
     // Lister les avis accessibles et leurs lignes.
     Route::get('fines', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.fines');
+    // Relire le reçu confirmé avant tout envoi à Android.
+    Route::get('fines/{id}', [ExerciseController::class, 'read'])->whereUuid('id')->middleware('auth:sanctum')->name('exercise.receipt');
     // Tracer le résultat d’une impression simulée.
     Route::post('fines/{id}/prints', [ExerciseController::class, 'write'])->whereUuid('id')->middleware('auth:sanctum')->name('exercise.print');
     // Créer une intention de paiement fictive.

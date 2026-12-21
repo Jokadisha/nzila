@@ -31,7 +31,7 @@ final class ExerciseWrites
             // Seule l’émission ne dépend pas d’une ressource existante.
             if ($action === 'issue') {
                 // Confirmer le brouillon exclusivement sur le serveur.
-                $this->notices->issue($m, $id, $input['license'], $input['plate'], $input['codes']);
+                $this->notices->issue($m, $id, $input['license'], $input['plate'], $input['codes'], $input['location'] ?? null);
             } elseif (in_array($action, ['claim_appeal', 'claim_complaint'], true)) { // Limiter le traitement aux attributions.
                 // Déduire le type depuis l’action autorisée.
                 $this->cases->claim($m, (string) $target, substr($action, 6));
@@ -51,7 +51,7 @@ final class ExerciseWrites
                 };
             }
             // Rattacher la trace à l’objet créé ou au dossier attribué.
-            Trace::record('demo.'.$action,$m->user_id,$m->unit_id,str_starts_with($action,'claim_') ? $target : $id);
+            Trace::record('demo.'.$action, $m->user_id, $m->unit_id, str_starts_with($action, 'claim_') ? $target : $id);
         });
     }
 }

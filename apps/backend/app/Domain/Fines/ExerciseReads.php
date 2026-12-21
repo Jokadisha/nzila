@@ -49,13 +49,28 @@ final class ExerciseReads
             // Vérifier les deux références de test.
             $driver = $this->notices->driver($m, $input['license'], $input['plate']);
 
-            // Compter chaque avis une seule fois, même avec plusieurs lignes.
-            return ['license' => $driver->license, 'plate' => $driver->plate, 'previous' => $fines->where('driver_id', $driver->id)->count()];
+            // Compter chaque avis une seule fois, sans jointure sur les infractions.
+            $fines->where('f.driver_id', $driver->id);
+            // Limiter les détails aux dix derniers avis de cette unité.
+            $history = (clone $fines)->orderByDesc('f.created_at')->limit(10)->get(['f.ticket_no', 'f.created_at', 'f.total']);
+
+            // Fournir uniquement les documents du couple vérifié et son historique.
+            return ['license' => $driver->license, 'plate' => $driver->plate, 'previous' => $fines->count(), 'history' => $history];
         }
         // Un agent ne peut relire que ses propres avis.
         if ($m->role === 'agent') {
             // Isoler les verbalisations de cet agent.
             $fines->where('f.agent_id', $actor);
+        }
+        // Limiter la réimpression au verbalisateur et à son unité.
+        if ($action === 'receipt') {
+            // Lire les valeurs validées en base plutôt que celles du brouillon.
+            $ticket = $fines->join('demo_agents as a', 'a.user_id', '=', 'f.agent_id')->where('f.id', $input['reference'])->firstOrFail(['f.id', 'f.ticket_no', 'f.location', 'f.total', 'f.created_at', 'd.license', 'd.plate', 'a.matricule']);
+            // Utiliser le libellé et le tarif historiques de chaque infraction.
+            $ticket->items = DB::table('demo_fine_items')->where('fine_id', $ticket->id)->orderBy('code')->get(['code', 'label', 'amount']);
+
+            // Conserver le contrat de lecture commun.
+            return (array) $ticket;
         }
         // Les paiements sont reliés à un seul avis.
         $payments = (clone $fines)->join('demo_payments as p', 'p.fine_id', '=', 'f.id');
@@ -72,7 +87,7 @@ final class ExerciseReads
         // Charger ensemble les lignes des avis de la page.
         if ($action === 'fines') {
             // Exclure tout renseignement sur les plaintes et leurs auteurs.
-            $data = $this->page($fines->leftJoin('demo_payments as p', 'p.fine_id', '=', 'f.id')->select('f.id', 'f.total', 'f.created_at', 'd.license', 'd.plate', 'p.confirmed_at')->orderByDesc('f.created_at')->orderBy('f.id'), $page);
+            $data = $this->page($fines->leftJoin('demo_payments as p', 'p.fine_id', '=', 'f.id')->select('f.id', 'f.ticket_no', 'f.total', 'f.created_at', 'd.license', 'd.plate', 'p.confirmed_at')->orderByDesc('f.created_at')->orderBy('f.id'), $page);
             // Ne lire que les lignes correspondant aux références autorisées.
             $items = DB::table('demo_fine_items')->whereIn('fine_id', array_column($data['items'], 'id'))->orderBy('code')->get(['fine_id', 'code', 'label', 'amount'])->groupBy('fine_id');
             // Préparer les données destinées à l’impression du reçu.
@@ -115,7 +130,7 @@ final class ExerciseReads
             // Ne divulguer aucun détail de configuration.
             'health' => ['ready' => $this->check->ready()],
             // Indiquer que les prix sont fictifs.
-            'catalog' => ['currency' => 'CDF', 'items' => DB::table('demo_offenses')->orderBy('code')->get()],
+            'catalog' => ['currency' => 'CDF', 'items' => $this->notices->catalog($unit)->orderBy('code')->get()],
             // Ne retourner aucun secret ou adresse de connexion.
             'members' => $this->page(DB::table('demo_members')->where('unit_id', $unit)->select('user_id', 'role', 'active')->orderBy('user_id'), $page),
             // Restreindre les transactions aux avis autorisés.
@@ -123,7 +138,7 @@ final class ExerciseReads
             // Sélectionner la boîte du seul destinataire.
             'notifications' => $this->page(DB::table('demo_notifications')->where('user_id', $actor)->select('event', 'reference', 'created_at')->orderByDesc('id'), $page),
             // Isoler les traces par unité et masquer les secrets.
-            'audit' => $this->page(DB::table('audit_logs')->where('unit_id',$unit)->orderByDesc('id'),$page),
+            'audit' => $this->page(DB::table('audit_logs')->where('unit_id', $unit)->orderByDesc('id'), $page),
             // Refuser toute lecture non prévue.
             default => abort(403),
         };

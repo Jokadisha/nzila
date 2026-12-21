@@ -31,6 +31,6 @@ final class Instruction
         // Laisser le dossier en instruction sans effet sur le paiement.
         DB::table('demo_cases')->where('id', $id)->update(['assigned_to' => $m->user_id]);
         // Signaler la prise en charge à l’auteur.
-        Trace::notify($case->author_id,$kind.'.assigned',$id);
+        Trace::notify($case->author_id, $kind.'.assigned', $id);
     }
 }

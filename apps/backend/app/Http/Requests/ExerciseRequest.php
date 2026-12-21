@@ -18,14 +18,14 @@ final class ExerciseRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         // Donner priorité à la clé du client dans les en-têtes.
-        $this->merge(['key' => $this->header('Idempotency-Key')]);
+        $this->merge(['key' => $this->header('Idempotency-Key'), 'reference' => $this->route('id')]);
     }
 
     /** @return array<string,string> */
     public function rules(): array
     {
         // Exiger la paire complète même pour la consultation.
-        $pair = ['license' => 'required|string|size:12', 'plate' => 'required|string|size:12'];
+        $pair = ['license' => 'required|string|max:32', 'plate' => 'required|string|max:32'];
         // Exiger une référence distincte par opération métier.
         $key = ['key' => 'required|uuid'];
 
@@ -36,7 +36,9 @@ final class ExerciseRequest extends FormRequest
             // Vérifier un couple de documents.
             'lookup' => $pair,
             // Interdire les codes répétés et les montants fournis par le client.
-            'issue' => $key + $pair + ['codes' => 'required|array|list|min:1|max:10', 'codes.*' => 'required|string|distinct|max:32', 'total' => 'prohibited', 'amount' => 'prohibited'],
+            'issue' => $key + $pair + ['location' => 'sometimes|required|string|max:160', 'codes' => 'required|array|list|min:1|max:10', 'codes.*' => 'required|string|distinct|max:32', 'total' => 'prohibited', 'amount' => 'prohibited'],
+            // Exiger une référence fournie par le chemin de la route.
+            'receipt' => ['reference' => 'required|uuid'],
             // Distinguer le résultat de l’impression de l’émission.
             'print' => $key + ['result' => 'required|in:printed,failed,unknown'],
             // Demander une simple intention sans preuve financière côté mobile.
