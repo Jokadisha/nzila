@@ -34,7 +34,9 @@ final class ExerciseRequest extends FormRequest
             // Le mot de passe est ensuite obligatoire pour les profils administratifs.
             'login' => ['email' => 'required|string|email|max:150', 'otp' => 'required|string|regex:/^[0-9]{8}$/D', 'password' => 'sometimes|string|max:72'],
             // Vérifier un couple de documents.
-            'lookup' => $pair,
+            'permit' => ['license' => 'required|string|regex:/^CD[0-9]{10}$/D'],
+            // Paginer les antécédents du couple vérifié.
+            'lookup' => $pair + ['page' => 'sometimes|integer|min:1|max:10000'],
             // Interdire les codes répétés et les montants fournis par le client.
             'issue' => $key + $pair + ['location' => 'sometimes|required|string|max:160', 'codes' => 'required|array|list|min:1|max:10', 'codes.*' => 'required|string|distinct|max:32', 'total' => 'prohibited', 'amount' => 'prohibited'],
             // Exiger une référence fournie par le chemin de la route.

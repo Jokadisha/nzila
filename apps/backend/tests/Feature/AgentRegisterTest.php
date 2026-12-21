@@ -36,12 +36,22 @@ final class AgentRegisterTest extends TestCase
         $this->getJson($root.'offenses')->assertOk()->assertJsonCount(7, 'data.items');
         // Sélectionner un dossier connu.
         $pair = ['license' => 'CD0000000001', 'plate' => '0001 ZZ 01'];
+        // Contrôler le titulaire sans renvoyer la plaque.
+        $this->postJson($root.'controls/permit', ['license' => $pair['license']])->assertOk()->assertJsonPath('data.identity.firstname', 'Ana')->assertJsonMissingPath('data.plate');
+        // Refuser un permis inconnu.
+        $this->postJson($root.'controls/permit', ['license' => 'CD9999999999'])->assertNotFound();
+        // Vérifier le propriétaire tiers et les documents.
+        $this->postJson($root.'controls', ['license' => 'CD0000000002', 'plate' => '0002 ZZ 01'])->assertOk()->assertJsonPath('data.profile.vehicle.relationship', 'Conducteur autorisé')->assertJsonCount(4, 'data.profile.vehicle.documents');
         // Refuser le mélange de deux dossiers.
         $this->postJson($root.'controls', ['plate' => '0002 ZZ 01'] + $pair)->assertNotFound();
         // Vérifier que le dossier est vierge.
         $this->postJson($root.'controls', $pair)->assertOk()->assertJsonPath('data.previous', 0);
         // Renseigner le lieu.
-        $body = $pair + ['location' => 'Gombe'];
+        $location = 'Gombe · Carrefour du 30 Juin · avenue de la Libération';
+        // Interdire la modification du poste depuis le mobile.
+        $this->postJson($root.'fines', $pair + ['location' => 'Autre lieu', 'codes' => ['INF-001']], ['Idempotency-Key' => (string) Str::uuid()])->assertConflict();
+        // Reprendre le poste réel de cette recette.
+        $body = $pair + ['location' => $location];
         // Interdire un panier comportant une ligne soumise à validation.
         $this->postJson($root.'fines', $body + ['codes' => ['INF-001', 'INF-003']], ['Idempotency-Key' => (string) Str::uuid()])->assertForbidden();
         // Ne rien émettre en cas de refus.
@@ -55,7 +65,9 @@ final class AgentRegisterTest extends TestCase
         // Retenter sans nouvel avis.
         $this->postJson($root.'fines', $body)->assertOk()->assertJsonPath('data.reference', $id);
         // Vérifier le reçu figé et le total.
-        $this->getJson($root.'fines/'.$id)->assertOk()->assertJsonPath('data.total', 90000)->assertJsonPath('data.location', 'Gombe')->assertJsonCount(2, 'data.items');
+        $this->getJson($root.'fines/'.$id)->assertOk()->assertJsonPath('data.total', 90000)->assertJsonPath('data.location', $location)->assertJsonCount(2, 'data.items');
+        // Distinguer un avis et ses deux lignes dans le bilan.
+        $this->postJson($root.'controls', $pair)->assertOk()->assertJsonPath('data.previous', 1)->assertJsonPath('data.offenses_year', 2)->assertJsonPath('data.due', 90000)->assertJsonPath('data.unpaid', 1)->assertJsonCount(2, 'data.history.0.items');
         // Contrôler le nombre final d’avis.
         $this->assertDatabaseCount('demo_fines', 1);
     }

@@ -37,6 +37,14 @@ final class ExerciseReads
         $actor = $m->user_id;
         // Journaliser sans enregistrer les données du formulaire.
         Trace::record('read.'.$action, $actor, $unit);
+        // Isoler la recherche de permis sans dévoiler les véhicules associés.
+        if ($action === 'permit') {
+            // Ne lire que les dossiers de cette unité.
+            $driver = DB::table('demo_drivers')->where('unit_id', $unit)->where('license', $input['license'])->whereNotNull('profile')->firstOrFail();
+
+            // Retourner uniquement le titulaire du document.
+            return ['license' => $driver->license, 'identity' => json_decode($driver->profile, true, flags: JSON_THROW_ON_ERROR)['identity']];
+        }
         // Limiter les avis à l’unité liée au territoire.
         $fines = DB::table('demo_fines as f')->join('demo_drivers as d', 'd.id', '=', 'f.driver_id')->where('f.unit_id', $unit)->where('d.unit_id', $unit);
         // Un usager ne voit jamais les avis d’un tiers.
@@ -49,13 +57,8 @@ final class ExerciseReads
             // Vérifier les deux références de test.
             $driver = $this->notices->driver($m, $input['license'], $input['plate']);
 
-            // Compter chaque avis une seule fois, sans jointure sur les infractions.
-            $fines->where('f.driver_id', $driver->id);
-            // Limiter les détails aux dix derniers avis de cette unité.
-            $history = (clone $fines)->orderByDesc('f.created_at')->limit(10)->get(['f.ticket_no', 'f.created_at', 'f.total']);
-
-            // Fournir uniquement les documents du couple vérifié et son historique.
-            return ['license' => $driver->license, 'plate' => $driver->plate, 'previous' => $fines->count(), 'history' => $history];
+            // Charger les mesures et les agrégats du conducteur contrôlé.
+            return (new ControlRecord)->read($driver, $actor, $fines, $page);
         }
         // Un agent ne peut relire que ses propres avis.
         if ($m->role === 'agent') {

@@ -277,3 +277,9 @@ Trace des opérations de simulation. Les identifiants internes restent à accès
 ### Extension des avis du 21 décembre
 
 Dans `demo_fines`, `ticket_no` est une identité PostgreSQL bigint unique pour le code-barres du ticket. La référence UUID reste la clé d’accès soumise aux autorisations. `location` est un varchar(160) nullable pour les anciens avis. Le lieu est exigé sur le parcours Agent. Les champs `demo_drivers.plate` et `demo_drivers.license` restent des varchar uniques pour préserver les zéros initiaux. Le jeu local n’atteste aucune immatriculation ni aucun droit de conduire.
+
+### Contrôle documentaire E-03 à E-07
+
+- `demo_drivers.profile` est un instantané JSONB facultatif réservé aux dix dossiers de recette. Il complète la paire unique permis/plaque et la clé d’unité existantes. `identity` décrit le titulaire (portrait JPEG ou PNG facultatif en base64), `permit` les catégories, dates, autorité et restrictions, `vehicle` le véhicule, le propriétaire, la qualité et les pièces, `measures` les mesures éventuelles (type, start, end, authority) et `verification` la source et les anomalies. Traiter ces champs comme sensibles. Aucune photo réelle, sanction ou vérification officielle fournie. Le modèle de test conserve un véhicule par dossier.
+- `demo_agents.place` et `detail` sont les deux libellés facultatifs et indissociables du poste de l’agent. Le carrefour de Gombe est un exemple de recette. Sans affectation, le parcours INF est bloqué. PostgreSQL conserve le lieu de l’émission dans `demo_fines.location` même après une mutation.
+- Les indicateurs sont calculés sur les avis de l’unité et du dossier. Seules les lignes des douze derniers mois comptent dans le volume annuel. La date de référence est celle de l’émission, faute d’horodatage distinct du constat. Les paiements non confirmés restent dus. Les recours restent ouverts et aucune récidive juridique n’est déduite.

@@ -20,7 +20,7 @@ final class ExercisePolicy
         // Consulter les avis de son unité.
         'supervisor' => ['summary', 'fines', 'members'],
         // Contrôler et verbaliser uniquement via son propre POS.
-        'agent' => ['catalog', 'lookup', 'issue', 'receipt', 'fines', 'print'],
+        'agent' => ['catalog', 'permit', 'lookup', 'issue', 'receipt', 'fines', 'print'],
         // Suivre les paiements sans droit de confirmation.
         'finance' => ['payments', 'summary'],
         // Instruire exclusivement les recours.

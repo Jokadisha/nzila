@@ -1,42 +1,735 @@
 [
   {
     "plate": "0001 ZZ 01",
-    "license": "CD0000000001"
+    "license": "CD0000000001",
+    "profile": {
+      "identity": {
+        "surname": "Mbuyi",
+        "postname": "Kalala",
+        "firstname": "Ana",
+        "birth_date": "1990-03-01",
+        "birth_place": "Matadi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Toyota",
+        "model": "Corolla",
+        "year": 2015,
+        "color": "Noir",
+        "chassis": "ESSAI-CH-0001",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Mbuyi Kalala Ana",
+        "relationship": "Propriétaire",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0001",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0001",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0001",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0001",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0002 ZZ 01",
-    "license": "CD0000000002"
+    "license": "CD0000000002",
+    "profile": {
+      "identity": {
+        "surname": "Kiala",
+        "postname": "Mbala",
+        "firstname": "Léo",
+        "birth_date": "1991-03-02",
+        "birth_place": "Lubumbashi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": "Port de lunettes",
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Hyundai",
+        "model": "Tucson",
+        "year": 2016,
+        "color": "Blanc",
+        "chassis": "ESSAI-CH-0002",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Parc de test 02",
+        "relationship": "Conducteur autorisé",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0002",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0002",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2026-05-01"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0002",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0002",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0003 ZZ 01",
-    "license": "CD0000000003"
+    "license": "CD0000000003",
+    "profile": {
+      "identity": {
+        "surname": "Ilunga",
+        "postname": "Kabeya",
+        "firstname": "Mia",
+        "birth_date": "1992-03-03",
+        "birth_place": "Kinshasa",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B",
+          "C"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Suzuki",
+        "model": "Swift",
+        "year": 2017,
+        "color": "Gris",
+        "chassis": "ESSAI-CH-0003",
+        "fuel": "Diesel",
+        "usage": "Professionnel",
+        "owner": "Parc de test 03",
+        "relationship": "Conducteur professionnel",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0003",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0003",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0003",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0003",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0004 ZZ 01",
-    "license": "CD0000000004"
+    "license": "CD0000000004",
+    "profile": {
+      "identity": {
+        "surname": "Banza",
+        "postname": "Lunda",
+        "firstname": "Joël",
+        "birth_date": "1993-03-04",
+        "birth_place": "Matadi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Nissan",
+        "model": "Patrol",
+        "year": 2018,
+        "color": "Noir",
+        "chassis": "ESSAI-CH-0004",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Banza Lunda Joël",
+        "relationship": "Propriétaire",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0004",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0004",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0004",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0004",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0005 ZZ 01",
-    "license": "CD0000000005"
+    "license": "CD0000000005",
+    "profile": {
+      "identity": {
+        "surname": "Kanku",
+        "postname": "Moke",
+        "firstname": "Lina",
+        "birth_date": "1994-03-05",
+        "birth_place": "Lubumbashi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Honda",
+        "model": "Civic",
+        "year": 2019,
+        "color": "Blanc",
+        "chassis": "ESSAI-CH-0005",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Parc de test 05",
+        "relationship": "Conducteur autorisé",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0005",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0005",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0005",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0005",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0006 ZZ 01",
-    "license": "CD0000000006"
+    "license": "CD0000000006",
+    "profile": {
+      "identity": {
+        "surname": "Mwamba",
+        "postname": "Lelo",
+        "firstname": "David",
+        "birth_date": "1995-03-06",
+        "birth_place": "Kinshasa",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B",
+          "C"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Renault",
+        "model": "Duster",
+        "year": 2020,
+        "color": "Gris",
+        "chassis": "ESSAI-CH-0006",
+        "fuel": "Diesel",
+        "usage": "Professionnel",
+        "owner": "Parc de test 06",
+        "relationship": "Conducteur professionnel",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0006",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0006",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0006",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0006",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0007 ZZ 01",
-    "license": "CD0000000007"
+    "license": "CD0000000007",
+    "profile": {
+      "identity": {
+        "surname": "Lukusa",
+        "postname": "Kanda",
+        "firstname": "Rose",
+        "birth_date": "1996-03-07",
+        "birth_place": "Matadi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Mazda",
+        "model": "CX-5",
+        "year": 2021,
+        "color": "Noir",
+        "chassis": "ESSAI-CH-0007",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Lukusa Kanda Rose",
+        "relationship": "Propriétaire",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0007",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0007",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0007",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0007",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0008 ZZ 01",
-    "license": "CD0000000008"
+    "license": "CD0000000008",
+    "profile": {
+      "identity": {
+        "surname": "Kasongo",
+        "postname": "Mavu",
+        "firstname": "Paul",
+        "birth_date": "1997-03-08",
+        "birth_place": "Lubumbashi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Kia",
+        "model": "Sportage",
+        "year": 2022,
+        "color": "Blanc",
+        "chassis": "ESSAI-CH-0008",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Parc de test 08",
+        "relationship": "Conducteur autorisé",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0008",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0008",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0008",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0008",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0009 ZZ 01",
-    "license": "CD0000000009"
+    "license": "CD0000000009",
+    "profile": {
+      "identity": {
+        "surname": "Malanda",
+        "postname": "Kiese",
+        "firstname": "Ève",
+        "birth_date": "1998-03-09",
+        "birth_place": "Kinshasa",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B",
+          "C"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Ford",
+        "model": "Ranger",
+        "year": 2023,
+        "color": "Gris",
+        "chassis": "ESSAI-CH-0009",
+        "fuel": "Diesel",
+        "usage": "Professionnel",
+        "owner": "Parc de test 09",
+        "relationship": "Conducteur professionnel",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0009",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0009",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0009",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0009",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   },
   {
     "plate": "0010 ZZ 01",
-    "license": "CD0000000010"
+    "license": "CD0000000010",
+    "profile": {
+      "identity": {
+        "surname": "Mukendi",
+        "postname": "Luma",
+        "firstname": "Marc",
+        "birth_date": "1999-03-10",
+        "birth_place": "Matadi",
+        "nationality": "Congolaise",
+        "photo_base64": null
+      },
+      "permit": {
+        "categories": [
+          "B"
+        ],
+        "issued": "2025-04-10",
+        "expires": "2030-04-09",
+        "authority": "Centre de test NZILA",
+        "place": "Kinshasa",
+        "restrictions": null,
+        "renewed": null
+      },
+      "vehicle": {
+        "brand": "Mitsubishi",
+        "model": "Pajero",
+        "year": 2024,
+        "color": "Noir",
+        "chassis": "ESSAI-CH-0010",
+        "fuel": "Essence",
+        "usage": "Privé",
+        "owner": "Mukendi Luma Marc",
+        "relationship": "Propriétaire",
+        "documents": [
+          {
+            "type": "Carte rose",
+            "number": "ESSAI-CR-0010",
+            "issuer": "Registre de test",
+            "issued": "2026-01-01",
+            "expires": null
+          },
+          {
+            "type": "Assurance",
+            "number": "ESSAI-AS-0010",
+            "issuer": "Assureur de test",
+            "issued": "2026-01-01",
+            "expires": "2027-12-31"
+          },
+          {
+            "type": "Vignette",
+            "number": "ESSAI-VI-0010",
+            "issuer": "Centre fiscal de test",
+            "issued": "2026-01-01",
+            "expires": "2026-12-31"
+          },
+          {
+            "type": "Contrôle technique",
+            "number": "ESSAI-CT-0010",
+            "issuer": "Centre de test",
+            "issued": "2026-01-01",
+            "expires": "2027-06-30"
+          }
+        ]
+      },
+      "measures": [],
+      "verification": {
+        "source": "Registre local NZILA · données fictives",
+        "checked_at": null,
+        "anomalies": []
+      }
+    }
   }
 ]

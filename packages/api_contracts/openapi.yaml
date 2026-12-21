@@ -292,9 +292,43 @@ paths:
                     additionalProperties: true
         default:
           $ref: '#/components/responses/ApiError'
+  /demo/exercise/controls/permit:
+    post:
+      summary: Rechercher le titulaire d’un permis dans l’unité affectée au POS
+      operationId: demo_permit
+      security:
+      - bearer: []
+        simulatedPos: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [license]
+              properties:
+                license: {type: string, pattern: '^CD[0-9]{10}$'}
+      responses:
+        '200':
+          description: Identité de test uniquement, sans plaque ni antécédents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  demo: {type: boolean}
+                  data:
+                    type: object
+                    required: [license, identity]
+                    properties:
+                      license: {type: string}
+                      identity: {type: object}
+        default:
+          $ref: '#/components/responses/ApiError'
   /demo/exercise/controls:
     post:
       summary: Vérifier le couple permis et plaque et compter les antécédents
+      description: "Après rapprochement, profile regroupe identity, permit, vehicle, measures et verification. assignment contient place et detail. history contient dix avis par page, avec items et paid. previous, offenses_year, unpaid, due (CDF), last_fine et appeals portent sur tout le dossier."
       operationId: demo_lookup
       security:
       - bearer: []
@@ -310,6 +344,7 @@ paths:
                   type: string
                 plate:
                   type: string
+                page: {type: integer, minimum: 1}
               required:
               - license
               - plate

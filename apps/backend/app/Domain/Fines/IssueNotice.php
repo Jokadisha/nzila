@@ -36,8 +36,19 @@ final class IssueNotice
             // Refuser toute émission partielle.
             abort(403);
         }
-        // Exiger un lieu sur le nouveau parcours, y compris en accès HTTP direct.
-        abort_if(str_starts_with($codes[0], 'INF-') && trim((string) $location) === '', 422);
+        // Contrôler le déploiement dans la transaction de confirmation.
+        if (str_starts_with($codes[0], 'INF-')) {
+            // Verrouiller l’affectation jusqu’à l’enregistrement de l’avis.
+            $post = DB::table('demo_agents')->where('user_id', $m->user_id)->where('active', true)->sharedLock()->firstOrFail(['place', 'detail']);
+            // Bloquer un agent non déployé.
+            abort_if(blank($post->place) || blank($post->detail), 403);
+            // Refuser un changement entre l’aperçu et la confirmation.
+            $assigned = $post->place.' · '.$post->detail;
+            // Ne jamais imprimer un lieu différent de l’aperçu.
+            abort_if($location !== $assigned, 409);
+            // Figer les valeurs de la base sur le ticket.
+            $location = $assigned;
+        }
         // Charger les prix entiers directement depuis le catalogue.
         $items = $this->catalog($m->unit_id)->whereIn('code', $codes)->sharedLock()->get();
         // Refuser l’ensemble de l’avis si une ligne est inconnue.

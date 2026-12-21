@@ -42,6 +42,9 @@ Route::middleware(DemoOnly::class)->prefix('v1/demo/exercise')->group(function (
     // Consulter le catalogue fictif en CDF.
     Route::get('offenses', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.catalog');
     // Vérifier le couple permis et plaque et compter les antécédents.
+    // Limiter les recherches nominatives au POS authentifié.
+    Route::post('controls/permit', [ExerciseController::class, 'read'])->middleware(['auth:sanctum', 'throttle:30,1'])->name('exercise.permit');
+    // Vérifier ensuite la paire complète.
     Route::post('controls', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.lookup');
     // Confirmer l’émission avec tarifs serveur.
     Route::post('fines', [ExerciseController::class, 'write'])->middleware('auth:sanctum')->name('exercise.issue');

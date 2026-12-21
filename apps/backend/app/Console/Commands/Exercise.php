@@ -101,7 +101,7 @@ final class Exercise extends Command
                     // Respecter le format attendu par E-01.
                     $matricule = 'DEMO-'.$code;
                     // Sauvegarder seulement l’empreinte du terminal.
-                    DB::table('demo_agents')->insert(['user_id' => $user->id, 'matricule' => $matricule, 'pos_hash' => hash('sha256', $pos), 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+                    DB::table('demo_agents')->insert(['user_id' => $user->id, 'matricule' => $matricule, 'place' => $test ? 'Gombe' : null, 'detail' => $test ? 'Carrefour du 30 Juin · avenue de la Libération' : null, 'pos_hash' => hash('sha256', $pos), 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
                     // Remettre les données nécessaires au client de simulation.
                     $account = compact('matricule', 'password', 'pos');
                 }
@@ -112,9 +112,12 @@ final class Exercise extends Command
                     // Créer une référence véhicule sans identité réelle.
                     $plate = $rows[$row]['plate'] ?? 'P-'.strtoupper(Str::random(10));
                     // Conserver le lien entre la plaque et le permis de la même ligne.
+                    // Charger les attributs du dossier sans modifier ses références.
+                    $profile = $test ? json_encode($rows[$row]['profile'], JSON_THROW_ON_ERROR) : null;
+                    // Passer à la paire suivante.
                     $row++;
                     // Lier le conducteur à son seul compte.
-                    DB::table('demo_drivers')->insert(['user_id' => $user->id, 'unit_id' => $unit, 'license' => $license, 'plate' => $plate]);
+                    DB::table('demo_drivers')->insert(['user_id' => $user->id, 'unit_id' => $unit, 'license' => $license, 'plate' => $plate, 'profile' => $profile]);
                     // Le citoyen utilise le code local sans mot de passe.
                     $account = compact('email', 'license', 'plate');
                 }
