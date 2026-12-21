@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le tunnel USB adb reverse est la seule exception HTTP en débogage. -->
+<network-security-config>
+    <!-- Protéger les autres destinations par TLS. -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Autoriser le port local transféré par ADB. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Ne jamais envoyer les secrets vers une IP du réseau local. -->
+        <domain>127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

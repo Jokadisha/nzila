@@ -1,97 +1,188 @@
+// Afficher les cases indépendantes.
 import 'package:flutter/material.dart';
-import 'package:nzila/features/notices/offence.dart';
-import 'package:nzila/theme/agent_theme.dart';
-import 'package:nzila/widgets/agent_widgets.dart';
+// Charger le barème de l’unité.
+import 'package:nzila/data/agent_api.dart';
+// Préparer le ticket.
 import 'package:nzila/features/notices/notice_preview_screen.dart';
+// Manipuler les tarifs en francs entiers.
+import 'package:nzila/features/notices/offence.dart';
+// Appliquer la palette du POS.
+import 'package:nzila/theme/agent_theme.dart';
+// Conserver les contrôles visuels du parcours.
+import 'package:nzila/widgets/agent_widgets.dart';
 
+// E-07 permet de sélectionner plusieurs codes sur le même avis.
 class QualificationScreen extends StatefulWidget {
-  const QualificationScreen({
-    required this.knownDriver,
-    required this.verified,
-    super.key,
-  });
-  final bool knownDriver, verified;
+  // Garder le dossier vérifié et la session.
+  const QualificationScreen(this.api, this.record, {super.key});
+  // Session du verbalisateur.
+  final AgentApi api;
+  // Permis et plaque rapprochés.
+  final Data record;
+  // Gérer les choix de l’agent.
   @override
+  // Créer une sélection vide par contrôle.
   State<QualificationScreen> createState() => _QualificationState();
 }
 
+// Le brouillon reste local jusqu’à confirmation en E-08.
 class _QualificationState extends State<QualificationScreen> {
-  String place = 'Gombe',
-      detail = 'Avenue de la Libération, carrefour Intendance';
-  Offence selected = catalogue[2];
+  // Charger une seule fois le catalogue par consultation.
+  late Future<Data> catalog = widget.api.call('offenses');
+  // Empêcher la répétition d’une même ligne.
+  final selected = <String, Offence>{};
+  // Ne jamais préremplir un lieu arbitraire.
+  String place = '', detail = '';
+  // Combiner les deux champs sans dépasser la limite du serveur.
+  String get location => '${place.trim()} · ${detail.trim()}';
+  // Conserver le blocage si une seule ligne requiert une autorisation.
+  bool get blocked => selected.values.any((item) => item.requiresApproval);
+  // Contrôler les champs avant l’aperçu.
+  bool get ready =>
+      selected.isNotEmpty &&
+      place.trim().isNotEmpty &&
+      detail.trim().isNotEmpty &&
+      location.length <= 160;
+
+  // Ouvrir un instantané indépendant de la sélection.
   void preview() {
-    if (place.trim().isEmpty || detail.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Renseignez le lieu et sa précision.')),
-      );
-      return;
-    }
+    // Conserver l’ordre stable des codes.
+    final items =
+        selected.values.toList()..sort((a, b) => a.code.compareTo(b.code));
+    // Transmettre les données du contrôle au ticket.
     Navigator.push(
       context,
       MaterialPageRoute<void>(
         builder:
-            (_) => NoticePreviewScreen(
-              offence: selected,
-              location: '${place.trim()} · ${detail.trim()}',
-              knownDriver: widget.knownDriver,
-              verified: widget.verified,
-              time: DateTime.now(),
-            ),
+            (_) =>
+                NoticePreviewScreen(widget.api, widget.record, items, location),
       ),
     );
   }
 
+  // Dessiner le catalogue sélectionnable.
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: const AgentBar('Qualification', 'E-07', showBack: true),
-    body: SafeArea(
-      child: ListView(
+  // Recalculer le résumé après chaque choix.
+  Widget build(BuildContext context) {
+    // Additionner seulement les lignes cochées.
+    final total = selected.values.fold<int>(
+      0,
+      (sum, item) => sum + item.amount,
+    );
+    // Afficher le lieu et les lignes dans la même liste.
+    return Scaffold(
+      // Identifier l’écran de qualification.
+      appBar: const AgentBar('Qualification', 'E-07', showBack: true),
+      // Préserver le défilement sur les petits téléphones.
+      body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          AgentInput('Lieu', place, (v) => place = v),
+          // Recueillir le lieu réel du test.
+          AgentInput('Lieu', '', (v) => setState(() => place = v)),
+          // Séparer les champs du lieu.
           const SizedBox(height: 12),
-          AgentInput('Précision du lieu', detail, (v) => detail = v),
-          const SizedBox(height: 12),
-          const Text(
-            'Infraction (barème fictif)',
-            style: TextStyle(color: muted, fontSize: 12),
+          // Demander la précision utile au reçu.
+          AgentInput(
+            'Précision du lieu',
+            '',
+            (v) => setState(() => detail = v),
           ),
-          for (final item in catalogue)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color:
-                    item == selected ? const Color(0xffe7eff8) : Colors.white,
-                border: Border.all(
-                  color: item == selected ? navy : edge,
-                  width: item == selected ? 2 : 1,
-                ),
-              ),
-              child: RadioListTile<Offence>(
-                dense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                value: item,
-                groupValue: selected,
-                onChanged: (v) => setState(() => selected = item),
-                title: Text(item.code, style: mono.copyWith(fontSize: 12)),
-                subtitle: Text(item.label),
-                secondary: Text(
-                  item.amount,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
+          // Signaler la limite avant validation.
+          if (location.length > 160)
+            const AgentNote('Lieu trop long • 160 caractères maximum.'),
+          // Présenter le résumé dynamique.
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Text(
+              '${selected.length} sélection(s) • ${cdf(total)}',
+              style: heading,
             ),
-          if (selected.requiresApproval)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: AgentNote(
-                'Validation supplémentaire exigée pour certaines infractions (ici INF-003).',
-              ),
+          ),
+          // Attendre les montants réellement disponibles.
+          FutureBuilder<Data>(
+            future: catalog,
+            builder: (context, snapshot) {
+              // Proposer une reprise sans montant de secours.
+              if (snapshot.hasError) {
+                // Vider la sélection si le barème est rechargé.
+                return TextButton(
+                  onPressed:
+                      () => setState(() {
+                        // Ne conserver aucun ancien tarif.
+                        selected.clear();
+                        // Redemander les données au serveur.
+                        catalog = widget.api.call('offenses');
+                      }),
+                  child: Text('${snapshot.error} • Réessayer'),
+                );
+              }
+              // Signaler la lecture réseau.
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+              // Transformer chaque ligne du catalogue.
+              final items = (snapshot.data!['items'] as List).cast<Data>().map(
+                Offence.new,
+              );
+              // Éviter une liste vide silencieuse.
+              if (items.isEmpty) {
+                return const AgentNote(
+                  'Catalogue vide. Contactez le responsable.',
+                );
+              }
+              // Afficher une case indépendante par infraction.
+              return Column(
+                children: [
+                  // Conserver le code du serveur comme identifiant de ligne.
+                  for (final item in items)
+                    // Mettre en évidence chaque choix actif.
+                    Card(
+                      color:
+                          selected.containsKey(item.code)
+                              ? const Color(0xffe7eff8)
+                              : Colors.white,
+                      child: CheckboxListTile(
+                        // Faciliter la sélection dans les tests et à l’écran.
+                        key: ValueKey(item.code),
+                        // La sélection dépend du code précis.
+                        value: selected.containsKey(item.code),
+                        // Aligner toutes les cases sur la gauche.
+                        controlAffinity: ListTileControlAffinity.leading,
+                        // Afficher le libellé sans troncature.
+                        title: Text(item.label),
+                        // Associer le prix au bon code.
+                        subtitle: Text(
+                          '${item.code}   •   ${cdf(item.amount)}',
+                          style: mono.copyWith(fontSize: 12),
+                        ),
+                        // Ne modifier que la ligne touchée.
+                        onChanged:
+                            (checked) => setState(() {
+                              // Ajouter la ligne sans doublon.
+                              if (checked == true) {
+                                // Conserver le montant affiché.
+                                selected[item.code] = item;
+                              } else {
+                                // Retirer uniquement ce code.
+                                selected.remove(item.code);
+                              }
+                            }),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          // Prévenir l’agent avant l’étape finale.
+          if (blocked)
+            const AgentNote(
+              'INF-003 • Validation d’un officier requise. Émission bloquée pour tout l’avis.',
             ),
         ],
       ),
-    ),
-    bottomNavigationBar: AgentFooter('Aperçu de l’avis', preview),
-  );
+      // Autoriser l’aperçu même si la validation finale est bloquée.
+      bottomNavigationBar: AgentFooter(
+        'Aperçu de l’avis',
+        ready ? preview : null,
+      ),
+    );
+  }
 }

@@ -1,25 +1,33 @@
+// Utiliser le contrat de l’API.
+import 'package:nzila/data/agent_api.dart';
+
+// Une ligne tarifée par le serveur, en francs entiers.
 class Offence {
-  const Offence(
-    this.code,
-    this.label,
-    this.amount, {
-    this.requiresApproval = false,
-  });
-  final String code, label, amount;
-  final bool requiresApproval;
+  // Lire les trois champs de la ligne enregistrée.
+  Offence(Data item)
+    // Conserver le code stable.
+    : code = item['code'] as String,
+      // Préserver le libellé historique.
+      label = item['label'] as String,
+      // Écarter toute conversion flottante.
+      amount = item['amount'] as int;
+  // Identifiants lisibles par l’agent.
+  final String code, label;
+  // Prix exact en CDF.
+  final int amount;
+  // Conserver le contrôle existant pour l’assurance.
+  bool get requiresApproval => code == 'INF-003';
 }
 
-const catalogue = [
-  Offence('INF-001', 'Excès de vitesse (palier 1)', '30 000 FC'),
-  Offence('INF-002', 'Feu rouge non respecté', '60 000 FC'),
-  Offence(
-    'INF-003',
-    'Défaut d’assurance valide',
-    '80 000 FC',
-    requiresApproval: true,
-  ),
-  Offence('INF-004', 'Stationnement interdit', '25 000 FC'),
-  Offence('INF-005', 'Usage du téléphone au volant', '40 000 FC'),
-  Offence('INF-006', 'Défaut de port de ceinture', '20 000 FC'),
-  Offence('INF-007', 'Contrôle technique expiré', '50 000 FC'),
-];
+// Formater les montants sans conversion de devise.
+String cdf(int value) {
+  // Grouper les chiffres par milliers.
+  final groups = value.toString().replaceAllMapped(
+    // Positionner les séparateurs depuis la droite.
+    RegExp(r'(\d)(?=(\d{3})+$)'),
+    // Conserver le chiffre avant chaque espace.
+    (m) => '${m[1]} ',
+  );
+  // Indiquer explicitement la devise.
+  return '$groups CDF';
+}

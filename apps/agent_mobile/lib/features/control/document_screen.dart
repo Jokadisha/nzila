@@ -1,107 +1,64 @@
+// Contrôler le format avant la recherche sur le serveur.
 import 'package:flutter/material.dart';
-import 'package:nzila/theme/agent_theme.dart';
-import 'package:nzila/widgets/agent_widgets.dart';
+// Conserver la session du POS.
+import 'package:nzila/data/agent_api.dart';
+// Associer le véhicule avant de révéler le dossier.
 import 'package:nzila/features/control/vehicle_screen.dart';
+// Réutiliser la charte commune.
+import 'package:nzila/widgets/agent_widgets.dart';
 
+// E-03 collecte le numéro sans prétendre vérifier un registre national.
 class DocumentScreen extends StatefulWidget {
-  const DocumentScreen({super.key});
+  // Recevoir la session ouverte.
+  const DocumentScreen(this.api, {super.key});
+  // Communiquer avec l’unité authentifiée.
+  final AgentApi api;
+  // Isoler la saisie de chaque contrôle.
   @override
-  State<DocumentScreen> createState() => _DocumentScreenState();
+  // Repartir d’un permis vide.
+  State<DocumentScreen> createState() => _DocumentState();
 }
 
-class _DocumentScreenState extends State<DocumentScreen> {
-  String permit = 'KIN-0045821', status = 'Valide';
-  String? result;
+// Éviter tout numéro par défaut.
+class _DocumentState extends State<DocumentScreen> {
+  // Numéro conservé comme chaîne pour les zéros initiaux.
+  String permit = '';
+  // Construire la première étape documentaire.
   @override
+  // Reporter la validation du couple à E-04.
   Widget build(BuildContext context) => Scaffold(
+    // Identifier le parcours.
     appBar: const AgentBar('Contrôle documentaire', 'E-03', showBack: true),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          AgentInput(
-            'N° de permis (saisie ou scan)',
-            permit,
-            (v) => setState(() {
-              permit = v;
-              result = null;
-            }),
-          ),
-          const SizedBox(height: 12),
-          const Text('Résultat du service (simulation)'),
-          Wrap(
-            spacing: 4,
-            children: [
-              for (final option in [
-                'Valide',
-                'Expiré',
-                'Suspendu',
-                'Indéterminé',
-              ])
-                ChoiceChip(
-                  label: Text(option),
-                  selected: status == option,
-                  showCheckmark: false,
-                  onSelected:
-                      (_) => setState(() {
-                        status = option;
-                        result = null;
-                      }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          AgentButton(
-            'Vérifier le permis',
-            () => setState(
-              () =>
-                  result =
-                      permit.trim().isEmpty
-                          ? 'Saisissez le numéro de permis.'
-                          : 'Résultat simulé pour ${permit.trim()} : $status.',
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              result ?? 'Aucune vérification effectuée pour l’instant.',
-            ),
-          ),
-          const Panel(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Documents du véhicule', style: heading),
-                InfoLine('Carte rose', Text('Présenté')),
-                InfoLine('Assurance', Text('Présenté')),
-                InfoLine('Contrôle technique', Text('Présenté')),
-                InfoLine('Vignette', Text('Présenté')),
-              ],
-            ),
-          ),
-        ],
-      ),
+    // Garder le formulaire accessible avec le clavier.
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        // Uniformiser les espaces et les minuscules.
+        AgentInput(
+          'N° de permis',
+          '',
+          (v) => setState(() => permit = v.toUpperCase().replaceAll(' ', '')),
+        ),
+        // Expliquer le format du registre local.
+        const AgentNote(
+          'CD suivi de 10 chiffres. La vérification se fait avec la plaque à l’étape suivante.',
+        ),
+      ],
     ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: AgentButton(
-          'Continuer : véhicule',
-          () => Navigator.push(
+    // Ne transmettre que les permis du jeu local.
+    bottomNavigationBar: AgentFooter(
+      'Continuer vers le véhicule',
+      // Désactiver la suite pour les numéros incomplets.
+      RegExp(r'^CD[0-9]{10}$').hasMatch(permit)
+          // Transmettre le permis saisi à l’écran véhicule.
+          ? () => Navigator.push(
             context,
             MaterialPageRoute<void>(
-              builder:
-                  (_) => VehicleScreen(
-                    permit: permit.trim(),
-                    permitStatus:
-                        result == null || permit.trim().isEmpty
-                            ? 'Non vérifié'
-                            : status,
-                  ),
+              builder: (_) => VehicleScreen(widget.api, permit),
             ),
-          ),
-        ),
-      ),
+          )
+          // Maintenir le bouton inactif.
+          : null,
     ),
   );
 }

@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:nzila/features/printing/notice_printer.dart';
 import 'package:nzila/widgets/agent_widgets.dart';
 import 'package:nzila/theme/agent_theme.dart';
-import 'package:nzila/features/control/document_screen.dart';
+import 'package:nzila/data/agent_api.dart'; // Consigner les résultats de chaque tentative.
 
 class PrintResultScreen extends StatefulWidget {
   const PrintResultScreen({
     required this.reference,
     required this.body,
+    // Laisser le canal Android testable sans réseau dans le test de widget.
+    this.api,
+    // Marquer les réimpressions demandées depuis l’historique.
+    this.duplicate = false,
     super.key,
   });
   final String reference, body;
+  // Client autorisé à journaliser l’impression.
+  final AgentApi? api;
+  // Un duplicata conserve la référence originale.
+  final bool duplicate;
   @override
   State<PrintResultScreen> createState() => _PrintResultState();
 }
@@ -21,6 +29,36 @@ class _PrintResultState extends State<PrintResultScreen> {
   bool originalDone = false;
   bool submitting = false;
   String? job;
+  // Ne pas confondre une panne du journal avec une panne de l’imprimante.
+  bool logFailed = false;
+  // Préserver la clé d’une tentative pendant son suivi.
+  String attempt = '';
+
+  // Reporter le statut constaté sans créer un nouvel avis.
+  Future<void> report(String value) async {
+    // Ne transmettre aucun état transitoire.
+    if (widget.api == null) return;
+    // Distinguer le succès Android d’une absence de confirmation.
+    final result =
+        value == 'completed'
+            ? 'printed'
+            : value == 'unknown'
+            ? 'unknown'
+            : 'failed';
+    // Séparer l’erreur réseau du statut physique.
+    try {
+      // Conserver la référence de l’avis émis.
+      await widget.api!.call(
+        'fines/${widget.reference}/prints',
+        key: attempt,
+        body: {'result': result},
+      );
+    } on ApiFailure {
+      // Informer l’opérateur sans relancer le papier.
+      if (mounted) setState(() => logFailed = true);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -32,6 +70,10 @@ class _PrintResultState extends State<PrintResultScreen> {
   Future<void> send(bool copy) async {
     if (submitting) return;
     setState(() {
+      // Attribuer une clé différente à chaque envoi au service Android.
+      attempt = AgentApi.key();
+      // Réinitialiser le retour du journal.
+      logFailed = false;
       submitting = true;
       state = 'pending';
     });
@@ -39,13 +81,15 @@ class _PrintResultState extends State<PrintResultScreen> {
       final id = await NoticePrinter.submit(
         widget.reference,
         widget.body,
-        copy,
+        copy || widget.duplicate, // Conserver la mention sur chaque reprise.
       );
       if (!mounted) return;
       job = id;
       await observe();
     } catch (_) {
       if (mounted) setState(() => state = 'failed');
+      // Journaliser aussi les refus du canal natif.
+      await report('failed');
     } finally {
       if (mounted) setState(() => submitting = false);
     }
@@ -64,7 +108,15 @@ class _PrintResultState extends State<PrintResultScreen> {
         state = value;
         if (value == 'completed') originalDone = true;
       });
-      if (!['pending', 'blocked'].contains(value)) return;
+      // Ne consigner une issue qu’à la fin de la tentative.
+      if (!['pending', 'blocked'].contains(value)) {
+        // Reporter le résultat à Laravel.
+        await report(value);
+        // Une issue inconnue peut être vérifiée à nouveau.
+        if (value == 'unknown') attempt = AgentApi.key();
+        // Terminer le suivi du travail actuel.
+        return;
+      }
       await Future<void>.delayed(const Duration(seconds: 1));
     }
   }
@@ -134,26 +186,22 @@ class _PrintResultState extends State<PrintResultScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              const Panel(
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Notifications', style: heading),
-                    InfoLine('SMS', Text('Non envoyé')),
-                    InfoLine('E-mail', Text('Non envoyé')),
-                  ],
+              // Ne présenter aucun statut fictif de SMS ou de courriel.
+              if (logFailed)
+                const AgentNote(
+                  'Résultat non transmis au serveur. Ne réimprimez pas pour cette seule raison.',
                 ),
-              ),
             ],
           ),
         ),
         bottomNavigationBar: AgentFooter(
-          'Nouvelle verbalisation',
+          // Recharger les avis confirmés à l’accueil.
+          'Retour à l’accueil',
+          // Conserver le résultat jusqu’à la fin du traitement Android.
           submitting
               ? null
-              : () => Navigator.pushAndRemoveUntil(
+              : () => Navigator.popUntil(
                 context,
-                MaterialPageRoute<void>(builder: (_) => const DocumentScreen()),
                 (r) => r.settings.name == '/agent' || r.isFirst,
               ),
         ),

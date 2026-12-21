@@ -1,166 +1,143 @@
+// Construire le formulaire de connexion.
 import 'package:flutter/material.dart';
-import 'package:nzila/theme/agent_theme.dart';
-import 'package:nzila/widgets/agent_widgets.dart';
+// Accéder au compte enregistré sur le serveur.
+import 'package:nzila/data/agent_api.dart';
+// Ouvrir l’accueil après authentification.
 import 'package:nzila/features/home/home_screen.dart';
+// Préserver la palette NZILA.
+import 'package:nzila/theme/agent_theme.dart';
+// Réutiliser les composants du terminal.
+import 'package:nzila/widgets/agent_widgets.dart';
 
+// E-01 ne fournit aucune identité par défaut.
 class LoginScreen extends StatefulWidget {
+  // Conserver le point d’entrée existant.
   const LoginScreen({super.key});
+  // Créer le formulaire de session.
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  // Isoler les saisies de ce terminal.
+  State<LoginScreen> createState() => _LoginState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final form = GlobalKey<FormState>();
-  void connect() {
-    if (form.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
+// Effacer les secrets après la tentative.
+class _LoginState extends State<LoginScreen> {
+  // Séparer le matricule du mot de passe et du secret POS.
+  final fields = List.generate(3, (_) => TextEditingController());
+  // Empêcher deux connexions en parallèle.
+  bool busy = false;
+
+  // Libérer les contrôleurs avec l’écran.
+  @override
+  // Ne rien persister dans les préférences.
+  void dispose() {
+    // Libérer chaque saisie.
+    for (final field in fields) {
+      // Retirer les écouteurs.
+      field.dispose();
+    }
+    // Terminer le cycle de vie.
+    super.dispose();
+  }
+
+  // Valider le compte via Laravel.
+  Future<void> connect() async {
+    // Refuser une demande vide.
+    if (fields.any((f) => f.text.trim().isEmpty)) {
+      // Afficher le contrôle local.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Complétez les trois champs.')),
+      );
+      // Éviter un appel inutile.
+      return;
+    }
+    // Bloquer le bouton pendant la requête.
+    setState(() => busy = true);
+    // Limiter la durée de vie des preuves à la session.
+    final api = AgentApi(
+      fields.first.text.trim().toUpperCase(),
+      fields.last.text.trim(),
+    );
+    // Ne jamais ouvrir l’accueil en cas de refus.
+    try {
+      // Vérifier le mot de passe auprès du serveur.
+      await api.login(fields[1].text);
+      // Ignorer les réponses tardives.
+      if (!mounted) return;
+      // Donner accès au registre de cette unité.
       Navigator.push(
         context,
         MaterialPageRoute<void>(
+          // Permettre le retour après impression.
           settings: const RouteSettings(name: '/agent'),
-          builder: (_) => const HomeScreen(),
+          // Transmettre uniquement le client authentifié.
+          builder: (_) => HomeScreen(api),
         ),
       );
+    } on ApiFailure catch (error) {
+      // Présenter seulement l’erreur contrôlée.
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      // Nettoyer les deux champs sensibles.
+      if (mounted) {
+        // Supprimer le mot de passe.
+        fields[1].clear();
+        // Supprimer le secret du formulaire.
+        fields.last.clear();
+        // Autoriser une nouvelle tentative.
+        setState(() => busy = false);
+      }
     }
   }
 
-  Widget field(
-    String label,
-    String initial,
-    String expected, {
-    bool numeric = false,
-  }) {
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(color: edge),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: muted,
-          ),
-        ),
-        const SizedBox(height: 5),
-        TextFormField(
-          initialValue: initial,
-          style: mono.copyWith(fontSize: 15),
-          autocorrect: false,
-          keyboardType: numeric ? TextInputType.number : TextInputType.text,
-          textInputAction:
-              numeric ? TextInputAction.done : TextInputAction.next,
-          onFieldSubmitted: numeric ? (_) => connect() : null,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: Colors.white,
-            isDense: true,
-            contentPadding: const EdgeInsets.all(12),
-            border: border,
-            enabledBorder: border,
-          ),
-          validator:
-              (v) =>
-                  (v ?? '').replaceAll(' ', '') == expected
-                      ? null
-                      : numeric
-                      ? 'Code de démonstration incorrect.'
-                      : 'Identifiant de démonstration incorrect.',
-        ),
-      ],
-    );
-  }
-
+  // Afficher le formulaire E-01.
   @override
+  // Rester utilisable avec le clavier ouvert.
   Widget build(BuildContext context) => Scaffold(
+    // Présenter l’étape en cours.
     appBar: const AgentBar('Connexion agent', 'E-01'),
-    body: SafeArea(
-      child: Column(
-        children: [
-          Expanded(
-            child: Form(
-              key: form,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  const SizedBox(height: 4),
-                  Center(
-                    child: Text(
-                      'NZILA',
-                      style: heading.copyWith(fontSize: 28, color: navy),
-                    ),
-                  ),
-                  const Center(
-                    child: Text(
-                      'Terminal POS-0427 · Unité Gombe-Centre',
-                      style: TextStyle(fontSize: 13, color: muted),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  field('Identifiant professionnel', 'A-0213', 'A-0213'),
-                  const SizedBox(height: 12),
-                  field(
-                    'Code de sécurité (envoyé sur le terminal)',
-                    '482 913',
-                    '482913',
-                    numeric: true,
-                  ),
-                  const SizedBox(height: 12),
-                  const Panel(
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Statut du compte', style: heading),
-                        InfoLine('Compte', BadgeText('Actif')),
-                        InfoLine('Agent', Text('Rachel Kabamba')),
-                        InfoLine('Zone autorisée', Text('Gombe, Lingwala')),
-                        InfoLine(
-                          'Version',
-                          Text('NZILA-Agent 0.1 (démo)', style: mono),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xfff5f7fa),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'En cas d’échecs répétés, contactez votre superviseur.',
-                      style: TextStyle(fontSize: 13, color: muted),
-                    ),
-                  ),
-                ],
+    // Adapter le formulaire aux écrans étroits.
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        // Identifier NZILA et le périmètre du test.
+        Text('NZILA', style: heading.copyWith(color: navy, fontSize: 38)),
+        // Préciser la source des identifiants.
+        const AgentNote(
+          'Base de test • Utilisez les identifiants de votre unité.',
+        ),
+        // Construire les champs dans l’ordre attendu.
+        for (var i = 0; i < fields.length; i++)
+          // Séparer les saisies.
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: TextField(
+              // Conserver la valeur le temps du formulaire.
+              controller: fields[i],
+              // Masquer les deux secrets.
+              obscureText: i != 0,
+              // Ne pas proposer de correction automatique.
+              autocorrect: false,
+              // Éviter les suggestions du clavier.
+              enableSuggestions: false,
+              // Bloquer les changements pendant la connexion.
+              enabled: !busy,
+              // Identifier chaque preuve demandée.
+              decoration: InputDecoration(
+                labelText: ['Matricule', 'Mot de passe', 'Clé du POS'][i],
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
-          Container(
-            color: Colors.white,
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: FilledButton(
-              onPressed: connect,
-              style: FilledButton.styleFrom(
-                backgroundColor: navy,
-                minimumSize: const Size(0, 49),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text(
-                'Se connecter',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
+    ),
+    // Déclencher la connexion explicite.
+    bottomNavigationBar: AgentFooter(
+      busy ? 'Connexion…' : 'Se connecter',
+      busy ? null : connect,
     ),
   );
 }

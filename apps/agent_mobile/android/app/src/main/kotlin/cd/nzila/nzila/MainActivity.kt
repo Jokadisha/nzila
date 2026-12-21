@@ -3,7 +3,6 @@ package cd.nzila.nzila
 import android.content.Context
 import android.print.PrintAttributes
 import android.print.PrintManager
-import android.text.TextUtils
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.flutter.embedding.android.FlutterActivity
@@ -38,6 +37,8 @@ class MainActivity : FlutterActivity() {
                             val reference = requireNotNull(call.argument<String>("reference"))
                             val body = requireNotNull(call.argument<String>("body"))
                             val title = if (call.argument<Boolean>("copy") == true) "DUPLICATA · $reference" else reference
+                            // Construire le reçu avant de créer la WebView pour éviter une fuite en cas de données invalides.
+                            val html = ticketHtml(reference, body, call.argument<Boolean>("copy") == true)
                             val page = WebView(this)
                             page.webViewClient = object : WebViewClient() {
                                 private var submitted = false
@@ -46,7 +47,10 @@ class MainActivity : FlutterActivity() {
                                     submitted = true
                                     try {
                                         val attributes = PrintAttributes.Builder()
-                                            .setMediaSize(PrintAttributes.MediaSize("ticket58", "Ticket 58 mm", 2283, 7000))
+                                            // Prévoir le rouleau de 58 mm et la place de plusieurs lignes de texte.
+                                            .setMediaSize(PrintAttributes.MediaSize("ticket58", "Ticket 58 mm", 2283, 11000))
+                                            // Préférer le noir et blanc du papier thermique.
+                                            .setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME)
                                             .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                                             .build()
                                         val job = manager.print(title, view.createPrintDocumentAdapter(title), attributes)
@@ -59,13 +63,11 @@ class MainActivity : FlutterActivity() {
                                     }
                                 }
                             }
-                            val html = "<meta charset='utf-8'><style>body{font:9pt sans-serif;margin:3mm;overflow-wrap:anywhere}pre{font:inherit;white-space:pre-wrap}</style><b>" +
-                                TextUtils.htmlEncode(title) + "</b><pre>" + TextUtils.htmlEncode(body) + "</pre>"
                             page.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
                         }
                         else -> reply.notImplemented()
                     }
-                } catch (e: RuntimeException) {
+                } catch (e: Exception) { // Signaler aussi un ticket JSON invalide.
                     reply.error("PRINT", e.localizedMessage, null)
                 }
             }

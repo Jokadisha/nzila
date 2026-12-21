@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Limiter le HTTP de développement au tunnel USB. -->
+    <application android:networkSecurityConfig="@xml/local_test" />
 </manifest>
