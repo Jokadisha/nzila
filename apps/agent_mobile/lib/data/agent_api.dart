@@ -1,12 +1,45 @@
 // Décoder uniquement le contrat JSON retourné par Laravel.
 import 'dart:convert';
-// Utiliser le tunnel local du téléphone sans dépendance supplémentaire.
+// Utiliser le client HTTP avec validation TLS du système.
 import 'dart:io';
 // Produire une clé indépendante par émission ou impression.
 import 'dart:math';
 
 // Représenter les champs d’une réponse JSON.
 typedef Data = Map<String, dynamic>;
+
+// Préserver le parcours USB lorsque la cible distante est absente.
+const localOrigin = 'http://127.0.0.1:8080';
+
+// Choisir le serveur au moment de construire l’application.
+const apiOrigin = String.fromEnvironment(
+  'NZILA_API_ORIGIN',
+  defaultValue: localOrigin,
+);
+
+// Construire une URL sans jamais autoriser le transport distant en clair.
+Uri agentEndpoint(String origin, String path) {
+  // Autoriser une origine seule sans chemin, secret ni paramètres.
+  final domain = RegExp(r'^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?/?$');
+  // Valider avant de transmettre le mot de passe ou la clé du POS.
+  if (origin != localOrigin && !domain.hasMatch(origin)) {
+    // Ne jamais revenir silencieusement au serveur de développement.
+    throw const ApiFailure(
+      'Adresse NZILA invalide. Utilisez une origine HTTPS sans chemin.',
+    );
+  }
+  // Vérifier également la plage du port.
+  final base = Uri.tryParse(origin);
+  // Refuser les ports hors plage.
+  if (base == null || base.host.isEmpty || base.port < 1 || base.port > 65535) {
+    // Fournir une erreur exploitable sans révéler de secret.
+    throw const ApiFailure('Hôte ou port NZILA invalide.');
+  }
+  // Conserver les préfixes Laravel de la recette.
+  final route = path == 'agent/session' ? path : 'exercise/$path';
+  // Garder les paramètres de pagination dans la requête.
+  return base.resolve('/api/v1/demo/$route');
+}
 
 // Conserver les preuves en mémoire le temps de la session.
 class AgentApi {
@@ -58,12 +91,10 @@ class AgentApi {
     String? key,
     bool logout = false,
   }) async {
+    // Contrôler la destination avant toute connexion.
+    final uri = agentEndpoint(apiOrigin, path);
     // Isoler chaque requête pour fermer la connexion après une erreur.
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
-    // Définir le préfixe de la session POS ou du registre.
-    final route = path == 'agent/session' ? path : 'exercise/$path';
-    // Restreindre l’hôte à l’interface locale transférée par ADB.
-    final uri = Uri.parse('http://127.0.0.1:8080/api/v1/demo/$route');
     // Fermer le client même lors d’un délai dépassé.
     try {
       // Choisir la méthode selon la commande.
@@ -140,7 +171,9 @@ class AgentApi {
     } catch (_) {
       // Aucun retour à des données codées en dur.
       throw const ApiFailure(
-        'Serveur inaccessible. Vérifiez le câble USB et adb reverse.',
+        apiOrigin == localOrigin
+            ? 'Serveur inaccessible. Vérifiez le câble USB et adb reverse.'
+            : 'Serveur inaccessible. Vérifiez le réseau privé et le certificat HTTPS.',
       );
     } finally {
       // Arrêter aussi les requêtes ayant dépassé le délai.

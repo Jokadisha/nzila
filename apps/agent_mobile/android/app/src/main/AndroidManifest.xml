@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Autoriser les appels HTTPS de toutes les variantes Android. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="NZILA Agent"
         android:name="${applicationName}"
