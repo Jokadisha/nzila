@@ -15,7 +15,7 @@ jobs:
       - run: ./infrastructure/scripts/init-env.sh
       - run: APP_URL=https://example.org docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
       # Activer la simulation uniquement dans les conteneurs jetables de ce job.
-      - run: NZILA_DEMO=true docker compose up --build --wait --wait-timeout 180
+      - run: NZILA_DEMO=true docker compose -f docker-compose.yml -f docker-compose.private.yml up --build --wait --wait-timeout 180
       - run: |
           docker compose exec -T nzila-app composer validate --strict
           docker compose exec -T nzila-app composer audit
@@ -32,6 +32,15 @@ jobs:
           curl -fsS http://127.0.0.1:8080/admin/app.js -o /dev/null
           # Vérifier aussi le thème compilé.
           curl -fsS http://127.0.0.1:8080/admin/app.css -o /dev/null
+          # Vérifier l’entrée mobile isolée et les contrôles Laravel.
+          curl -fsS http://127.0.0.1:18081/api/v1/ready | jq -e '.status=="ready"'
+          # Aucun avis ne doit être accessible sans authentification.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/api/v1/demo/exercise/fines)" = 401
+          # Le mobile ne doit pas atteindre la vue, le journal ou la session administrative.
+          for route in admin admin/app.js api/v1/demo/exercise/audit api/v1/demo/exercise/session api/v1/demo/exercise/members; do
+            # Attendre un refus Nginx avant tout traitement Laravel.
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:18081/$route")" = 404
+          done
           # Traverser Nginx avec deux unités et tous les profils avant le test de panne.
           python3 infrastructure/scripts/exercise.py
           docker compose stop nzila-redis

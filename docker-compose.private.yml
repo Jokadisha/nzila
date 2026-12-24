@@ -1,0 +1,16 @@
+# Superposer uniquement sur docker-compose.yml pour la recette privée NZILA.
+services:
+  # Conserver l’entrée historique du PC et isoler les routes accessibles au POS.
+  nzila-nginx:
+    # Ne jamais publier le port mobile sur une interface réseau.
+    ports:
+      - "127.0.0.1:18081:8081"
+    # Charger uniquement la liste des routes mobiles dans le second serveur.
+    configs:
+      - source: agent_gateway
+        target: /etc/nginx/conf.d/agent.conf
+# Fournir la configuration Nginx en lecture seule.
+configs:
+  # Exclure ce point d’entrée de la configuration de production.
+  agent_gateway:
+    file: ./infrastructure/docker/nginx/agent.conf
