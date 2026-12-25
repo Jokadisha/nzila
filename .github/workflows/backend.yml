@@ -22,7 +22,7 @@ jobs:
           docker compose exec -T nzila-app vendor/bin/pint --test
           docker compose exec -T nzila-app vendor/bin/phpstan analyse --memory-limit=512M
           docker compose exec -T nzila-app php artisan migrate --force
-          docker compose exec -T -e APP_ENV=testing nzila-app vendor/bin/phpunit
+          docker compose exec -T -e APP_ENV=testing nzila-app vendor/bin/phpunit --cache-directory /tmp/phpunit-nzila
           docker compose exec -T nzila-worker php artisan horizon:status
           curl -fsS http://127.0.0.1:8080/api/v1/health | jq -e '.status=="ok"'
           curl -fsS http://127.0.0.1:8080/api/v1/ready | jq -e '.status=="ready"'

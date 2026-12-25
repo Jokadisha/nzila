@@ -31,7 +31,7 @@ staging-api.nzila.tech {
 	# Filtrer avant le deuxième contrôle de Nginx.
 	handle @mobile {
 		# Lire seulement la preuve du transport TLS.
-		@present expression `{http.request.tls.client.fingerprint}.matches('^[0-9A-Fa-f]{64}$')`
+		@present vars_regexp pos {http.request.tls.client.fingerprint} ^[0-9A-Fa-f]{64}$
 		# Réserver le port 18081 au parcours mobile.
 		handle @present {
 			# Ne jamais diriger ce site vers le portail privé 18080.
