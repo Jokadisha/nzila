@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 // Produire une clé indépendante par émission ou impression.
 import 'dart:math';
+// Interroger le coffre Android sans transmettre la clé privée à Dart.
+import 'package:flutter/services.dart';
 
 // Représenter les champs d’une réponse JSON.
 typedef Data = Map<String, dynamic>;
@@ -69,7 +71,7 @@ class AgentApi {
   }
 
   // Envoyer le mot de passe une seule fois.
-  Future<void> login(String password) async {
+  Future<void> login(String password, [String code = '']) async {
     // Utiliser la route POS dédiée.
     final account = await call(
       'agent/session',
@@ -78,6 +80,8 @@ class AgentApi {
         'matricule': agent,
         // Ne conserver aucune copie du mot de passe dans le client.
         'password': password,
+        // Présenter le code une seule fois lors de l’affectation.
+        if (code.isNotEmpty) 'activation': code,
       },
     );
     // Utiliser le jeton Sanctum remis par Laravel.
@@ -104,46 +108,77 @@ class AgentApi {
               : body == null
               ? 'GET'
               : 'POST';
-      // Initialiser une requête sans redirection de secrets.
-      final request = await client.openUrl(method, uri);
-      // Interdire tout changement d’hôte.
-      request.followRedirects = false;
-      // Présenter le terminal individuel.
-      request.headers.set('X-Demo-POS', _pos);
-      // Authentifier les opérations après la connexion.
-      if (_token.isNotEmpty) {
-        request.headers.set('Authorization', 'Bearer $_token');
+      // Construire les mêmes preuves pour les deux transports.
+      final headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Demo-POS': _pos,
+        if (_token.isNotEmpty) 'Authorization': 'Bearer $_token',
+        if (key != null) 'Idempotency-Key': key,
+      };
+      // Éviter de sérialiser un corps vide.
+      final payload = body == null ? null : jsonEncode(body);
+      // Partager le traitement des statuts entre Android et le test USB.
+      final int status;
+      // Lire uniquement le JSON utile.
+      final String text;
+      // Réserver le canal natif aux connexions HTTPS Android.
+      if (Platform.isAndroid && uri.scheme == 'https') {
+        // Appeler le gestionnaire de clés non exportables.
+        const channel = MethodChannel('cd.nzila.agent/tls');
+        // Garder les secrets dans la mémoire de la session.
+        final result = await channel.invokeMapMethod<String, dynamic>('send', {
+          'url': uri.toString(),
+          'method': method,
+          'headers': headers,
+          'body': payload,
+        });
+        // Extraire le code de réponse de la passerelle.
+        status = result!['status'] as int;
+        // Lire le corps fourni par Android.
+        text = result['text'] as String;
+      } else {
+        // Préserver le parcours de développement existant.
+        final request = await client.openUrl(method, uri);
+        // Refuser toute redirection.
+        request.followRedirects = false;
+        // Recopier les en-têtes validés.
+        headers.forEach(request.headers.set);
+        // Encoder les accents en UTF-8.
+        if (payload != null) request.add(utf8.encode(payload));
+        // Borner la réponse du serveur.
+        final response = await request.close().timeout(
+          const Duration(seconds: 15),
+        );
+        // Garder le statut de la réponse locale.
+        status = response.statusCode;
+        // Limiter aussi la durée de lecture.
+        text = await utf8.decoder
+            .bind(response)
+            .join()
+            .timeout(const Duration(seconds: 10));
       }
-      // Conserver la même clé en cas de reprise.
-      if (key != null) request.headers.set('Idempotency-Key', key);
-      // Encoder les libellés accentués en UTF-8.
-      request.headers.contentType = ContentType.json;
-      // Envoyer uniquement les données fournies.
-      if (body != null) request.add(utf8.encode(jsonEncode(body)));
-      // Attendre la réponse avec un délai borné.
-      final response = await request.close().timeout(
-        const Duration(seconds: 15),
-      );
-      // Limiter aussi l’attente du corps de réponse.
-      final text = await utf8.decoder
-          .bind(response)
-          .join()
-          .timeout(const Duration(seconds: 10));
       // Une déconnexion réussie ne renvoie aucun contenu.
-      if (logout && [204, 401].contains(response.statusCode)) {
+      if (logout && [204, 401].contains(status)) {
         // Oublier la session locale.
         _token = '';
         // Conserver le type de retour commun.
         return {};
       }
       // Ne pas afficher les messages internes du serveur.
-      if (response.statusCode != 200) {
+      if (status != 200) {
         // Guider la correction sans révéler les secrets.
-        throw ApiFailure(switch (response.statusCode) {
+        throw ApiFailure(switch (status) {
           // Refuser un identifiant incorrect ou expiré.
           401 => 'Identifiants refusés ou session expirée.',
           // Refuser une action non autorisée.
+          403 when path == 'agent/session' =>
+            'Terminal refusé. Vérifiez le code avec le superviseur.',
+          // Préserver les refus métier.
           403 => 'Accès refusé. Vérifiez le terminal et les autorisations.',
+          // Distinguer une passerelle fermée d’un dossier absent.
+          404 when path == 'agent/session' =>
+            'Connexion indisponible. Vérifiez la passerelle mobile.',
           // Une recherche invalide ne retourne aucune identité.
           404 =>
             'Dossier introuvable. Vérifiez les documents et le serveur de test.',
@@ -168,6 +203,13 @@ class AgentApi {
     } on ApiFailure {
       // Préserver le message métier contrôlé.
       rethrow;
+    } on PlatformException catch (error) {
+      // Ne jamais désactiver la vérification TLS après un échec.
+      throw ApiFailure(
+        error.code == 'TLS'
+            ? 'Certificat refusé. Vérifiez la date et le serveur.'
+            : 'Connexion impossible. Vérifiez le réseau et le terminal.',
+      );
     } catch (_) {
       // Aucun retour à des données codées en dur.
       throw const ApiFailure(

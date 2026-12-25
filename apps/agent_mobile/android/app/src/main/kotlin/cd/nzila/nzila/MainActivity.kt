@@ -14,6 +14,8 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        // Isoler le transport du POS sans toucher au canal d’impression.
+        TerminalTransport(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger, "cd.nzila.agent/print")
             .setMethodCallHandler { call, reply ->
                 try {

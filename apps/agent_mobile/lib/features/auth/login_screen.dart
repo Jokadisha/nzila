@@ -23,6 +23,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginState extends State<LoginScreen> {
   // Séparer le matricule du mot de passe et du secret POS.
   final fields = List.generate(3, (_) => TextEditingController());
+  // Ne pas conserver le code après la connexion.
+  final activation = TextEditingController();
   // Empêcher deux connexions en parallèle.
   bool busy = false;
 
@@ -36,6 +38,7 @@ class _LoginState extends State<LoginScreen> {
       field.dispose();
     }
     // Terminer le cycle de vie.
+    activation.dispose();
     super.dispose();
   }
 
@@ -60,7 +63,7 @@ class _LoginState extends State<LoginScreen> {
     // Ne jamais ouvrir l’accueil en cas de refus.
     try {
       // Vérifier le mot de passe auprès du serveur.
-      await api.login(fields[1].text);
+      await api.login(fields[1].text, activation.text.trim());
       // Ignorer les réponses tardives.
       if (!mounted) return;
       // Donner accès au registre de cette unité.
@@ -87,6 +90,8 @@ class _LoginState extends State<LoginScreen> {
         fields[1].clear();
         // Supprimer le secret du formulaire.
         fields.last.clear();
+        // Oublier le code temporaire.
+        activation.clear();
         // Autoriser une nouvelle tentative.
         setState(() => busy = false);
       }
@@ -129,6 +134,24 @@ class _LoginState extends State<LoginScreen> {
               decoration: InputDecoration(
                 labelText: ['Matricule', 'Mot de passe', 'Clé du POS'][i],
                 border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+        // Ne jamais demander une activation pour le simulateur USB.
+        if (apiOrigin != localOrigin)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: TextField(
+              controller: activation,
+              enabled: !busy,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Code d’activation du terminal',
+                helperText: 'Première connexion ou renouvellement uniquement',
+                border: OutlineInputBorder(),
               ),
             ),
           ),
