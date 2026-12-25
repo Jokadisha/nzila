@@ -33,6 +33,8 @@ export const sections = {
     catalog: ["Infractions", "code", "label", "amount"],
     // Ne jamais exposer de mot de passe ou de secret POS.
     members: ["Accès et rôles", "user_id", "role", "active"],
+    // Réserver la gestion du POS aux superviseurs de l’unité.
+    terminals: ["Terminaux POS", "matricule", "state"],
     // Lire les événements horodatés.
     audit: ["Journal d’audit", "event", "actor_id", "created_at", "reference"],
     // Réserver la disponibilité aux profils techniques.

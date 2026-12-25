@@ -285,3 +285,19 @@ Dans `demo_fines`, `ticket_no` est une identité PostgreSQL bigint unique pour l
 - Les indicateurs sont calculés sur les avis de l’unité et du dossier. Seules les lignes des douze derniers mois comptent dans le volume annuel. La date de référence est celle de l’émission, faute d’horodatage distinct du constat. Les paiements non confirmés restent dus. Les recours restent ouverts et aucune récidive juridique n’est déduite.
 
 Dans le conteneur de recette nzila-app, exécuter `php artisan nzila:poste MATRICULE "Limete" "Septième rue"` en remplaçant MATRICULE par la référence de l’agent actif. Le poste est relu au prochain contrôle de plaque. Si la mutation intervient entre contrôle et émission, revenir à E-04 et relancer la recherche. Les tickets déjà émis conservent le poste d’origine.
+
+### demo_terminals — liaison entre compte et téléphone de recette
+
+Une ligne par agent. L’absence de ligne interdit la passerelle mobile. Toutes les colonnes temporelles sont en UTC.
+
+| Colonne | Type et usage |
+|---|---|
+| user_id | bigint, clé primaire et étrangère vers demo_agents.user_id, suppression restreinte |
+| fingerprint | varchar(64) unique nullable, SHA-256 hexadécimal du certificat client. Identifiant technique sensible, jamais envoyé à React |
+| challenge | varchar(255) nullable, empreinte du code temporaire. Effacée à la consommation ou révocation |
+| deadline | timestamptz nullable, expiration du code après dix minutes |
+| expires_at | timestamptz nullable, fin de l’autorisation après 90 jours |
+| state | varchar(16), pending, active, suspended ou revoked. Un changement révoque les jetons POS |
+| updated_at | timestamptz, dernière transition |
+
+Les événements de gestion sont enregistrés dans audit_logs sans code ni empreinte. Les secrets POS et les mots de passe restent distincts.

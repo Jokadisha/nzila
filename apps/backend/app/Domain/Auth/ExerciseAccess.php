@@ -56,6 +56,8 @@ final class ExerciseAccess
             // Contrôler le jeton, le statut et le secret de l’appareil.
             Gate::authorize('access', [$agent, $pos]);
         } else {
+            // Ne jamais accepter un jeton administratif sur la passerelle mobile.
+            abort_if(Terminal::mobile(), 403);
             // Empêcher le passage d’une session à un autre rôle ou territoire.
             abort_if(($user->currentAccessToken()->name ?? null) !== 'exercise' || ! $user->tokenCan("exercise:$m->unit_id:$m->role"), 403);
         }

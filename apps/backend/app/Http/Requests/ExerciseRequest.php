@@ -33,6 +33,8 @@ final class ExerciseRequest extends FormRequest
         return match ($this->operation()) {
             // Le mot de passe est ensuite obligatoire pour les profils administratifs.
             'login' => ['email' => 'required|string|email|max:150', 'otp' => 'required|string|regex:/^[0-9]{8}$/D', 'password' => 'sometimes|string|max:72'],
+            // Restreindre les commandes privées aux quatre transitions prévues.
+            'manage_terminal' => ['matricule' => 'required|string|regex:/^DEMO-[A-Z0-9]{8}$/D', 'action' => 'required|string|in:pair,suspend,resume,revoke'],
             // Vérifier un couple de documents.
             'permit' => ['license' => 'required|string|regex:/^CD[0-9]{10}$/D'],
             // Paginer les antécédents du couple vérifié.

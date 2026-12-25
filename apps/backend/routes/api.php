@@ -37,6 +37,10 @@ Route::middleware(DemoOnly::class)->prefix('v1/demo/exercise')->group(function (
     Route::get('profile', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.profile');
     // Contrôler les dépendances techniques.
     Route::get('health', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.health');
+    // Réserver la consultation à la console privée de l’unité.
+    Route::get('terminals', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.terminals');
+    // Limiter les changements de terminal et les créations de codes.
+    Route::post('terminals', [ExerciseController::class, 'terminal'])->middleware(['auth:sanctum', 'throttle:10,1'])->name('exercise.manage_terminal');
     // Lister les affectations de l’unité.
     Route::get('members', [ExerciseController::class, 'read'])->middleware('auth:sanctum')->name('exercise.members');
     // Consulter le catalogue fictif en CDF.

@@ -160,6 +160,16 @@ final class ExerciseReads
             'health' => ['ready' => $this->check->ready()],
             // Indiquer que les prix sont fictifs.
             'catalog' => ['currency' => 'CDF', 'items' => $this->notices->catalog($unit)->orderBy('code')->get()],
+            // Lister les POS de la seule unité autorisée sans leurs empreintes.
+            'terminals' => $this->page(DB::table('demo_agents as a')
+                // Respecter le périmètre même lorsqu’aucune clé n’est encore liée.
+                ->join('demo_members as m', 'a.user_id', '=', 'm.user_id')
+                // Ne jamais exclure le premier appareil à activer.
+                ->leftJoin('demo_terminals as t', 'a.user_id', '=', 't.user_id')
+                // Écarter les autres territoires et profils.
+                ->where('m.unit_id', $unit)->where('m.role', 'agent')
+                // Omettre les hachages et le secret du POS.
+                ->select('a.matricule', 't.state', 't.expires_at', 't.deadline', 't.updated_at')->orderBy('a.user_id'), $page),
             // Ne retourner aucun secret ou adresse de connexion.
             'members' => $this->page(DB::table('demo_members')->where('unit_id', $unit)->select('user_id', 'role', 'active')->orderBy('user_id'), $page),
             // Restreindre les transactions aux avis autorisés.

@@ -18,7 +18,7 @@ final class DemoSessionController
     public function store(DemoLoginRequest $request, OpenDemoSession $login): JsonResponse
     {
         // Transmettre les champs validés et le secret POS au service de connexion.
-        $token = $login->run($request->validated('matricule'), $request->validated('password'), (string) $request->header('X-Demo-POS'));
+        $token = $login->run($request->validated('matricule'), $request->validated('password'), (string) $request->header('X-Demo-POS'), $request->validated('activation', ''));
 
         // Construire la réponse remise au simulateur.
         return response()->json([

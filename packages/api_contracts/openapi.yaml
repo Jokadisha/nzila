@@ -55,10 +55,36 @@ paths:
                     properties:
                       code: {type: string, enum: [NOT_READY]}
                       message: {type: string}
+  /demo/exercise/terminals:
+    get:
+      operationId: listTerminals
+      security: [{bearer: []}]
+      parameters:
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: Terminaux de l’unité, matricule et dates UTC sans secrets}
+        default: {$ref: '#/components/responses/ApiError'}
+    post:
+      operationId: manageTerminal
+      security: [{bearer: []}]
+      description: Console privée avec MFA. Rotation ou révocation immédiate des sessions du POS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [matricule, action]
+              properties:
+                matricule: {type: string, pattern: '^DEMO-[A-Z0-9]{8}$'}
+                action: {type: string, enum: [pair, suspend, resume, revoke]}
+      responses:
+        '200': {description: Code unique de 10 minutes pour pair, état pour les autres actions}
+        default: {$ref: '#/components/responses/ApiError'}
   /demo/agent/session:
     post:
       operationId: loginDemoAgent
-      description: Démonstration locale uniquement. Remplace la session précédente.
+      description: Sur le port mobile le certificat TLS est obligatoire. Activation initiale ou renouvellement par code unique.
       security: [{simulatedPos: []}]
       requestBody:
         required: true
@@ -70,6 +96,7 @@ paths:
               properties:
                 matricule: {type: string, pattern: '^DEMO-[A-Z0-9]{8}$'}
                 password: {type: string, format: password, maxLength: 72}
+                activation: {type: string, pattern: '^[0-9]{10}$', writeOnly: true}
       responses:
         '200':
           description: Jeton temporaire du simulateur

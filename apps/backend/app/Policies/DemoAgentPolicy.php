@@ -2,6 +2,7 @@
 
 namespace App\Policies; // Regroupement des classes du module Policies.
 
+use App\Domain\Auth\Terminal; // Vérifier la liaison Android.
 use App\Models\DemoAgent; // Profil Eloquent lié à un unique compte et un unique POS simulé.
 use App\Models\User; // Compte Laravel propriétaire des jetons Sanctum.
 
@@ -21,6 +22,8 @@ final class DemoAgentPolicy
             // Interdire la consultation du profil d’un autre compte.
             && $agent->user_id === $user->getKey()
             // Vérifier à nouveau le statut et le secret du terminal.
-            && $agent->accepts($pos);
+            && $agent->accepts($pos)
+            // Bloquer immédiatement toute substitution du terminal.
+            && Terminal::accepts($agent->user_id);
     }
 }

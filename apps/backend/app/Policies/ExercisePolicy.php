@@ -18,7 +18,7 @@ final class ExercisePolicy
         // Fournir des agrégats sans dossier individuel.
         'director' => ['summary'],
         // Consulter les avis de son unité.
-        'supervisor' => ['summary', 'fines', 'members'],
+        'supervisor' => ['summary', 'fines', 'members', 'terminals', 'manage_terminal'],
         // Contrôler et verbaliser uniquement via son propre POS.
         'agent' => ['catalog', 'permit', 'lookup', 'issue', 'receipt', 'fines', 'print'],
         // Suivre les paiements sans droit de confirmation.

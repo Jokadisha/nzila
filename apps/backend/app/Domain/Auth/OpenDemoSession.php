@@ -13,10 +13,10 @@ use Laravel\Sanctum\NewAccessToken; // Résultat contenant le jeton émis et son
 final class OpenDemoSession
 {
     // Échanger les trois preuves de connexion contre un jeton Sanctum.
-    public function run(string $matricule, string $password, string $pos): NewAccessToken
+    public function run(string $matricule, string $password, string $pos, string $code = ''): NewAccessToken
     {
         // Regrouper la révocation et la création du jeton dans une transaction.
-        return DB::transaction(function () use ($matricule, $password, $pos): NewAccessToken {
+        return DB::transaction(function () use ($matricule, $password, $pos, $code): NewAccessToken {
             // Verrouiller le profil pour sérialiser deux connexions simultanées.
             $agent = DemoAgent::where('matricule', $matricule)->lockForUpdate()->first();
             // Retrouver le compte qui détient le mot de passe.
@@ -37,6 +37,8 @@ final class OpenDemoSession
             $member = DB::table('demo_members')->where('user_id', $user->id)->first();
             // Bloquer une affectation désactivée même si le POS reste actif.
             abort_if($member && (! $member->active || $member->role !== 'agent'), 401);
+            // Activer le certificat ou vérifier le rattachement existant.
+            Terminal::login($user->id, $member->unit_id ?? null, $code);
             // Journaliser la session sans matricule ni mot de passe.
             Trace::record('pos.opened', $user->id, $member->unit_id ?? null);
             // Révoquer les anciens jetons de simulation de ce compte.

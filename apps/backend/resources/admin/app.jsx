@@ -23,6 +23,8 @@ import Login from "./Login";
 import Dashboard from "./Dashboard";
 // Réutiliser le registre pour les pages détaillées.
 import Register from "./Register";
+// Administrer les téléphones sur le seul portail privé.
+import Terminals from "./Terminals";
 // Appliquer les permissions du serveur.
 import { roles, allowed, sections, request, message } from "./model";
 // Compiler les styles séparément.
@@ -36,6 +38,8 @@ const icons = {
     complaints: Flag,
     catalog: Book,
     members: Users,
+    // Identifier les appareils terrain.
+    terminals: Printer,
     audit: History,
     health: Activity,
 };
@@ -114,7 +118,7 @@ function Portal({ profile, exit }) {
     const groups = {
         Pilotage: ["home", "fines", "payments", "appeals", "complaints"],
         Registres: ["catalog"],
-        Système: ["members", "audit", "health"],
+        Système: ["members", "terminals", "audit", "health"],
     };
     // Afficher le périmètre et les contrôles globaux.
     return (
@@ -207,6 +211,8 @@ function Portal({ profile, exit }) {
                         <p role="status">Chargement…</p>
                     ) : view === "home" ? (
                         <Dashboard {...props} data={data} />
+                    ) : view === "terminals" ? (
+                        <Terminals {...props} data={data.terminals} page={page} />
                     ) : (
                         <Register
                             {...props}
