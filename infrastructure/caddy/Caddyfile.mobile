@@ -30,20 +30,29 @@ staging-api.nzila.tech {
 	}
 	# Filtrer avant le deuxième contrôle de Nginx.
 	handle @mobile {
-		# Lire seulement la preuve du transport TLS.
-		@present vars_regexp pos {http.request.tls.client.fingerprint} ^[0-9A-Fa-f]{64}$
-		# Réserver le port 18081 au parcours mobile.
-		handle @present {
+		# Imposer l’ordre des opérations avant toute décision de routage.
+		route {
+			# Remplacer les déclarations du client par les données de la session TLS.
+			request_header X-Nzila-Certificate {http.request.tls.client.fingerprint}
+			# Exiger aussi le numéro de série provenant du certificat présenté.
+			request_header X-Nzila-Serial {http.request.tls.client.serial}
+			# N’accepter que deux preuves de transport bien formées.
+			@present {
+				# Un certificat X.509 possède un numéro de série décimal.
+				header_regexp serial X-Nzila-Serial ^[0-9]+$
+				# Conserver uniquement une empreinte SHA-256 complète.
+				header_regexp pin X-Nzila-Certificate ^[0-9A-Fa-f]{64}$
+			}
 			# Ne jamais diriger ce site vers le portail privé 18080.
-			reverse_proxy 127.0.0.1:18081 {
-				# Écraser toute empreinte forgée par un client HTTP.
+			reverse_proxy @present 127.0.0.1:18081 {
+				# Reprendre directement l’empreinte TLS pour Laravel.
 				header_up X-Nzila-Certificate {http.request.tls.client.fingerprint}
-				# Éviter une réinterprétation de méthode en amont.
+				# Ne pas conserver le numéro de série en amont.
+				header_up -X-Nzila-Serial
+				# Interdire la réinterprétation de méthode.
 				header_up -X-Http-Method-Override
 			}
-		}
-		# Un navigateur sans certificat ne reçoit aucune donnée.
-		handle {
+			# Refuser toute requête sans les deux preuves.
 			respond 403
 		}
 	}

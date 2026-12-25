@@ -30,7 +30,7 @@ if [[ "${1:-}" == --probe ]]; then
         # Borner la durée des sondes.
         local actual
         # Ne pas transmettre les réponses au journal.
-        actual="$(curl "${options[@]}" --max-time 15 -sS -o /dev/null -w '%{http_code}' "$@" "$site$path")" || actual=transport
+        actual="$(curl -q "${options[@]}" --max-time 15 -sS -o /dev/null -w '%{http_code}' "$@" "$site$path")" || actual=transport
         # Afficher un résultat dépourvu de données sensibles.
         echo "$path HTTP $actual (attendu $expected)"
         # Échouer à la première différence.
@@ -44,7 +44,11 @@ if [[ "${1:-}" == --probe ]]; then
     probe 200 /health || failed=1
     # Contrôler /admin avec le statut attendu.
     probe 404 /admin || failed=1
-    # Contrôler /api/v1/ready avec le statut attendu.
+    # Vérifier le refus sans certificat même sans aucun en-tête déclaré.
+    probe 403 /api/v1/ready || failed=1
+    # Exiger le même refus face à deux valeurs déclarées.
+    probe 403 /api/v1/ready -H 'X-Nzila-Serial: 1' -H "X-Nzila-Certificate: $(printf '%064d' 1)" || failed=1
+    # Contrôler le cas initial du VPS.
     probe 403 /api/v1/ready -H "X-Nzila-Certificate: $(printf '%064d' 1)" || failed=1
     # Contrôler /api/v1/ready avec le statut attendu.
     probe 200 /api/v1/ready "${client[@]}" || failed=1
@@ -85,7 +89,7 @@ test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/admin)" =
 # Vérifier la migration avant d’autoriser le trafic.
 compose exec -T nzila-app php artisan migrate:status --no-ansi | grep -E 'create_demo_terminals.*Ran'
 # Écarter une ancienne passerelle non filtrée.
-grep -Fq '@present vars_regexp pos {http.request.tls.client.fingerprint}' infrastructure/caddy/Caddyfile.mobile
+grep -Fq 'request_header X-Nzila-Serial {http.request.tls.client.serial}' infrastructure/caddy/Caddyfile.mobile
 # Sauvegarder le seul fichier qui sera modifié.
 backup="$(mktemp -d "$HOME/nzila-caddy.XXXXXXXX")"
 # Garder le site précédent à portée de restauration.
@@ -113,7 +117,7 @@ sudo install -m 644 infrastructure/caddy/Caddyfile.mobile /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 # Joindre Caddy directement sans détour DNS tout en vérifiant le nom TLS.
 bash "$script" --probe https://staging-api.nzila.tech --resolve staging-api.nzila.tech:443:127.0.0.1
-# Retirer le retour arrière seulement après les six succès.
+# Retirer le retour arrière seulement après tous les contrôles.
 trap - EXIT
 # Confirmer le résultat au responsable de test.
 echo "Passerelle prête. Ouvrir Terminaux POS."
