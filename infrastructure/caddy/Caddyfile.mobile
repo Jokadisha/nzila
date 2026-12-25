@@ -1,0 +1,54 @@
+# N’activer ce site qu’après la migration des terminaux.
+staging-api.nzila.tech {
+	# Laisser la sonde publique sans certificat client.
+	tls {
+		# Android conserve la clé et prouve sa possession durant TLS.
+		client_auth {
+			# Faire vérifier l’empreinte par Laravel à chaque requête, sans CA commune.
+			mode request
+		}
+	}
+	# Ne pas conserver les données du contrôle.
+	header {
+		Cache-Control "no-store"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		-Server
+		-X-Powered-By
+	}
+	# Garder une sonde indépendante de la base PostgreSQL.
+	handle /health {
+		header Content-Type application/json
+		respond `{"status":"ok","service":"nzila-gateway","environment":"staging"}` 200
+	}
+	# N’ouvrir que les méthodes nécessaires aux écrans E-01 à E-09.
+	@mobile {
+		method GET POST DELETE
+		path /api/v1/ready /api/v1/demo/agent/session /api/v1/demo/exercise/offenses /api/v1/demo/exercise/controls /api/v1/demo/exercise/controls/permit /api/v1/demo/exercise/fines /api/v1/demo/exercise/fines/*
+	}
+	# Filtrer avant le deuxième contrôle de Nginx.
+	handle @mobile {
+		# Lire seulement la preuve du transport TLS.
+		@present expression `{http.request.tls.client.fingerprint}.matches('^[0-9A-Fa-f]{64}$')`
+		# Réserver le port 18081 au parcours mobile.
+		handle @present {
+			# Ne jamais diriger ce site vers le portail privé 18080.
+			reverse_proxy 127.0.0.1:18081 {
+				# Écraser toute empreinte forgée par un client HTTP.
+				header_up X-Nzila-Certificate {http.request.tls.client.fingerprint}
+				# Éviter une réinterprétation de méthode en amont.
+				header_up -X-Http-Method-Override
+			}
+		}
+		# Un navigateur sans certificat ne reçoit aucune donnée.
+		handle {
+			respond 403
+		}
+	}
+	# Fermer les autres chemins dont /admin et la gestion des terminaux.
+	handle {
+		respond 404
+	}
+}

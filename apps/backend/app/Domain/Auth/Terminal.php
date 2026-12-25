@@ -94,7 +94,7 @@ final class Terminal
             // Limiter le périmètre à l’unité effective du responsable.
             $member = DB::table('demo_members')->where('user_id', $agent->user_id)->where('unit_id', $actor->unit_id)->where('role', 'agent')->lockForUpdate()->first();
             // Masquer les autres territoires.
-            abort_unless($member, 404);
+            abort_unless($member !== null, 404);
             // Conserver la révocation même si le compte est désactivé.
             abort_unless($action === 'revoke' || ($agent->active && $member->active), 403);
             // Sélectionner le seul téléphone de cet agent.
