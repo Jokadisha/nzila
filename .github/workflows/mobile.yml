@@ -28,3 +28,21 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter build apk --debug
+      # Construire la variante de recette sans intégrer de secret à l’APK.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-mtls'
+        # Utiliser le domaine de démonstration et les certificats du téléphone.
+        run: flutter build apk --debug --dart-define=NZILA_API_ORIGIN=https://staging-api.nzila.tech
+      # Diffuser uniquement le binaire de recette sur cette branche.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/feature/mobile-mtls'
+        # Version officielle verrouillée de upload-artifact v4.6.2.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        # Ne jamais publier la clé de signature ni le dossier de compilation.
+        with:
+          # Retrouver la variante dans GitHub Actions.
+          name: nzila-agent-staging
+          # Sélectionner uniquement le fichier APK.
+          path: apps/agent_mobile/build/app/outputs/flutter-apk/app-debug.apk
+          # Empêcher un succès silencieux sans binaire.
+          if-no-files-found: error
+          # Retirer le paquet de test après sept jours.
+          retention-days: 7
