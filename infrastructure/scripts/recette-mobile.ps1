@@ -23,7 +23,7 @@ Assert-NzilaResult
 # Afficher la revision pour le suivi.
 Write-Host "NZILA - recette $revision"
 # Exporter les seuls fichiers serveur avec fins de ligne Linux.
-git -c core.autocrlf=false archive --format=tar.gz -o $archive $revision docker-compose.yml docker-compose.private.yml .dockerignore apps/backend infrastructure/docker infrastructure/caddy infrastructure/scripts/recette-mobile.sh
+git -c core.autocrlf=false archive --format=tar.gz -o $archive $revision docker-compose.yml docker-compose.private.yml .dockerignore apps/backend infrastructure/docker infrastructure/caddy infrastructure/scripts/recette-mobile.sh infrastructure/scripts/passerelle.sh
 # Ne pas transferer un fichier partiel.
 Assert-NzilaResult
 # Verifier ensuite que le transfert est integral.

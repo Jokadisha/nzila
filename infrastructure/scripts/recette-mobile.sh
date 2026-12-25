@@ -36,10 +36,6 @@ sudo cp -a /etc/caddy/Caddyfile "$backup/Caddyfile"
 compose exec -T nzila-postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$backup/nzila.dump"
 # Contrôler la lisibilité de la table des matières.
 compose exec -T nzila-postgres pg_restore --list < "$backup/nzila.dump" >/dev/null
-# Réserver un espace isolé pour le certificat temporaire.
-tmp="$(mktemp -d)"
-# Retirer la clé de test à la sortie.
-trap 'rm -f "$tmp/key" "$tmp/cert"; rmdir "$tmp"' EXIT
 # Conserver les droits nécessaires aux fichiers non secrets des images.
 umask 022
 # Copier les fichiers suivis uniquement, sans toucher aux secrets existants.
@@ -52,57 +48,5 @@ compose build
 compose run --rm --no-deps -T nzila-app php artisan migrate --no-interaction
 # Démarrer les six services en conservant les volumes du projet.
 compose up -d --no-build --wait --wait-timeout 300
-# Vérifier le nouveau contrôleur du portail.
-compose exec -T nzila-app php artisan route:list --path=demo/exercise/terminals | grep 'terminals' >/dev/null
-# Vérifier que Nginx transmet le vrai port interne.
-compose exec -T nzila-nginx grep -q 'NZILA_LISTENER' /etc/nginx/app.inc
-# Vérifier la disponibilité de Laravel.
-curl -fsS http://127.0.0.1:18081/api/v1/ready
-# Contrôler les deux faces de l’administration.
-curl -fsS http://127.0.0.1:18080/admin -o /dev/null
-# Garantir la séparation entre les deux ports.
-test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:18081/admin)" = 404
-# Créer une identité locale sans l’inscrire dans la base.
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=Test -keyout "$tmp/key" -out "$tmp/cert"
-# Tester le vrai site avec validation du certificat serveur.
-site=https://staging-api.nzila.tech
-# Comparer chaque statut en empêchant les redirections silencieuses.
-probe() {
-    # Récupérer le statut attendu.
-    local expected="$1"
-    # Récupérer le chemin à contrôler.
-    local path="$2"
-    # Transmettre les options spécifiques à curl.
-    shift 2
-    # Borner la durée des sondes.
-    local actual
-    # Ne pas transmettre les réponses au journal.
-    actual="$(curl --max-time 15 -sS -o /dev/null -w '%{http_code}' "$@" "$site$path")" || return 1
-    # Afficher un résultat dépourvu de données sensibles.
-    echo "$path HTTP $actual (attendu $expected)"
-    # Échouer à la première différence.
-    test "$actual" = "$expected"
-}
-# Définir le certificat de la sonde positive.
-client=(--cert "$tmp/cert" --key "$tmp/key")
-# Installer la passerelle seulement après validation du backend.
-sudo install -m 644 infrastructure/caddy/Caddyfile.mobile /etc/caddy/Caddyfile
-# Revenir à la configuration initiale si un contrôle échoue.
-if sudo systemctl reload caddy &&
-    probe 200 /health &&
-    probe 404 /admin &&
-    probe 403 /api/v1/ready -H "X-Nzila-Certificate: $(printf '%064d' 1)" &&
-    probe 200 /api/v1/ready "${client[@]}" &&
-    probe 404 /api/v1/demo/exercise/terminals "${client[@]}" &&
-    probe 422 /api/v1/demo/agent/session "${client[@]}" -H 'Content-Type: application/json' -d '{}'
-then
-    # Confirmer les contrôles sans créer d’utilisateur.
-    echo "Passerelle prête. Ouvrir Terminaux POS dans la console privée."
-else
-    # Restaurer le fichier précédent.
-    sudo cp -a "$backup/Caddyfile" /etc/caddy/Caddyfile
-    # Fermer le service si le rechargement de secours échoue.
-    sudo systemctl reload caddy || sudo systemctl stop caddy
-    # Signaler la panne au terminal.
-    exit 1
-fi
+# Appliquer les contrôles communs à la mise à jour et à la reprise.
+bash "$src/infrastructure/scripts/passerelle.sh"

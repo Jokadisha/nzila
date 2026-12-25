@@ -27,3 +27,5 @@ test "$(curl --cacert "$dir/cert" -sS -o /dev/null -w '%{http_code}' -H "X-Nzila
 curl --cacert "$dir/cert" --cert "$dir/device.crt" --key "$dir/device.key" -fsS https://localhost:9443/api/v1/ready
 # Refuser la vue privée même avec un certificat.
 test "$(curl --cacert "$dir/cert" --cert "$dir/device.crt" --key "$dir/device.key" -sS -o /dev/null -w '%{http_code}' https://localhost:9443/admin)" = 404
+# Rejouer les six contrôles réels du VPS, y compris la validation E-01.
+bash infrastructure/scripts/passerelle.sh --probe https://localhost:9443 --cacert "$dir/cert"
